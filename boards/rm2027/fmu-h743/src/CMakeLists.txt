@@ -33,7 +33,6 @@
 if("${PX4_BOARD_LABEL}" STREQUAL  "bootloader")
 	add_library(drivers_board
 		bootloader_main.c
-		usb.c
 	)
 	target_link_libraries(drivers_board
 		PRIVATE
@@ -48,10 +47,8 @@ else()
 		i2c.cpp
 		init.c
 		led.c
-		sdio.c
 		spi.cpp
 		timer_config.cpp
-		usb.c
 	)
 	add_dependencies(drivers_board arch_board_hw_info)
 

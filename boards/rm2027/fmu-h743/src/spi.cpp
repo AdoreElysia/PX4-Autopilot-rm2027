@@ -32,34 +32,35 @@
  ****************************************************************************/
 
 #include <px4_arch/spi_hw_description.h>
-#include <drivers/drv_sensor.h>
 #include <nuttx/spi/spi.h>
 
 
+/* rm2027/fmu-h743 SPI 总线登记
+ *
+ * 模板（matek/h743-slim）在这里挂了 6 个器件：
+ *   SPI1: MPU6000(PC15/PB2)、ICM42688P(PC15/PB2)   ← Matek 的板载 IMU
+ *   SPI2: ATXXXX OSD(PB12)
+ *   SPI3: 外部总线（PD4/PE2）
+ *   SPI4: ICM20602(PE11)、ICM42605(PC13)、ICM42688P(PC13)
+ * 这些都不是本板的器件，全部移除。
+ *
+ * 本阶段只保留一条空总线，原因：
+ *   px4_spi_bus_t 的定义在 px4_platform_common/spi.h 里被 #if CONFIG_SPI 包住，
+ *   而 PX4 上游的 platforms/nuttx/src/px4/stm/stm32_common/spi/spi.cpp
+ *   无条件引用 px4_spi_bus_t ⇒ 一条 SPI 都不开时上游代码编不过。
+ *
+ * ⚠ validateSPIConfig() 是 constexpr 断言，要求两边严格一致：
+ *   「defconfig 开了 SPI 但板级表里没有对应 bus」会编译失败。
+ *   所以总线条目要先存在，设备（initSPIDevice）可以后加。
+ *   ⚠ 但它【不检查】设备对应的驱动是否存在 —— 这是为什么模板的 6 个假设备
+ *     能一路编译通过，直到运行时 start 才暴露。所以这里必须手动清干净。
+ *
+ * 每个传感器在它自己的 commit 里加 initSPIDevice，例如：
+ *   BMI088 → SPI2, CS=PC0/PC1, DRDY=PE3/PE4
+ *   PMW3901 → SPI3, CS=PE14
+ */
 constexpr px4_spi_bus_t px4_spi_buses[SPI_BUS_MAX_BUS_ITEMS] = {
-	initSPIBus(SPI::Bus::SPI1, {
-		// Matek H743 Slim V1.0 and V1.5
-		initSPIDevice(DRV_IMU_DEVTYPE_MPU6000, SPI::CS{GPIO::PortC, GPIO::Pin15}, SPI::DRDY{GPIO::PortB, GPIO::Pin2}),
-
-		// Matek H743 Slim V3
-		initSPIDevice(DRV_IMU_DEVTYPE_ICM42688P, SPI::CS{GPIO::PortC, GPIO::Pin15}, SPI::DRDY{GPIO::PortB, GPIO::Pin2}),
-	}),
 	initSPIBus(SPI::Bus::SPI2, {
-		initSPIDevice(DRV_OSD_DEVTYPE_ATXXXX, SPI::CS{GPIO::PortB, GPIO::Pin12}),
-	}),
-	initSPIBusExternal(SPI::Bus::SPI3, {
-		initSPIConfigExternal(SPI::CS{GPIO::PortD, GPIO::Pin4}),
-		initSPIConfigExternal(SPI::CS{GPIO::PortE, GPIO::Pin2}),
-	}),
-	initSPIBus(SPI::Bus::SPI4, {
-		// Matek H743 Slim V1.0
-		initSPIDevice(DRV_IMU_DEVTYPE_ICM20602, SPI::CS{GPIO::PortE, GPIO::Pin11}),
-
-		// Matek H743 Slim V1.5
-		initSPIDevice(DRV_IMU_DEVTYPE_ICM42605, SPI::CS{GPIO::PortC, GPIO::Pin13}),
-
-		// Matek H743 Slim V3
-		initSPIDevice(DRV_IMU_DEVTYPE_ICM42688P, SPI::CS{GPIO::PortC, GPIO::Pin13}),
 	}),
 };
 

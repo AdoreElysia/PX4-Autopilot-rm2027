@@ -101,12 +101,7 @@
 	 (1 << ADC_AIRSPEED_IN_CHANNEL) | \
 	 (1 << ADC_RSSI_IN_CHANNEL))
 
-/* CAN Silence
- *
- * Silent mode control \ ESC Mux select
- */
-
-#define GPIO_CAN1_SILENT_S0  /* PD3  */ (GPIO_OUTPUT|GPIO_PUSHPULL|GPIO_SPEED_2MHz|GPIO_OUTPUT_CLEAR|GPIO_PORTD|GPIO_PIN3)
+/* 本板无 CAN：CAN Silence 定义已移除 */
 
 
 /* PWM
@@ -132,12 +127,7 @@
 // #define GPIO_TONE_ALARM         GPIO_TIM2_CH1OUT_2
 
 
-/* USB OTG FS
- *
- * PE2  OTG_FS_VBUS VBUS sensing
- */
-
-#define GPIO_OTGFS_VBUS         /* PE2 */ (GPIO_INPUT|GPIO_PULLDOWN|GPIO_SPEED_100MHz|GPIO_PORTE|GPIO_PIN2)
+/* 本板无 USB：OTG_FS 与 VBUS 定义已移除 */
 
 
 /* High-resolution timer */
@@ -153,8 +143,7 @@
 
 
 /* SD Card */
-#define SDIO_SLOTNO             0  /* Only one slot */
-#define SDIO_MINOR              0
+/* 本板无 SD 卡槽 */
 
 /* This board provides a DMA pool and APIs */
 #define BOARD_DMA_ALLOC_POOL_SIZE 5120
@@ -165,9 +154,6 @@
 
 #define PX4_GPIO_INIT_LIST { \
 		PX4_ADC_GPIO, \
-		GPIO_CAN1_TX, \
-		GPIO_CAN1_RX, \
-		GPIO_CAN1_SILENT_S0, \
 		GPIO_nLED_BLUE, \
 		GPIO_nLED_GREEN, \
 		GPIO_TONE_ALARM_IDLE, \
@@ -216,7 +202,6 @@ int stm32_sdio_initialize(void);
 
 extern void stm32_spiinitialize(void);
 
-extern void stm32_usbinitialize(void);
 
 extern void board_peripheral_reset(int ms);
 

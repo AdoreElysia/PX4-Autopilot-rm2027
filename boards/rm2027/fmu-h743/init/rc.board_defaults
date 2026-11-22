@@ -1,10 +1,16 @@
 #!/bin/sh
 #
-# board specific defaults
+# rm2027/fmu-h743 参数默认值
 #------------------------------------------------------------------------------
-
-param set-default BAT1_V_DIV 11
-param set-default BAT1_A_PER_V 40
-
-param set-default BAT2_V_DIV 11
-param set-default BAT2_A_PER_V 40
+#
+# 模板（matek/h743-slim）在这里设的电池参数：
+#   param set-default BAT1_V_DIV   11     ← 与模板的硬件分压比绑死
+#   param set-default BAT1_A_PER_V 40
+#   param set-default BAT2_V_DIV   11
+#   param set-default BAT2_A_PER_V 40
+#
+# 本板只有一路电池、无电流采样；分压比需要按本板原理图确认后
+# 在「ADC 电池电压」commit 里设置，现在不写死。
+#
+# 约定：需要【覆盖参数区已有值】的用 param set（不是 set-default），
+#       因为 set-default 对已赋值的参数不生效（实测踩过）。

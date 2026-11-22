@@ -1,32 +1,28 @@
 #!/bin/sh
 #
-# board specific sensors init
+# rm2027/fmu-h743 传感器启动脚本
 #------------------------------------------------------------------------------
+#
+# 模板（matek/h743-slim）在这里启动的器件，本板一个都没有，全部移除：
+#
+#   board_adc start                   ← 保留（本板有 ADC，但配置在后续 commit 调整）
+#   icm42688p -s -b 1 -R 12 start     ← Matek V3 板载 IMU（SPI1）
+#   mpu6000   -s -b 1 -R 12 start     ← Matek V1.0/V1.5 板载 IMU（SPI1）
+#   icm42688p -s -b 4 -R 26 start     ← Matei V3 第二颗（SPI4）
+#   icm42605  -s -b 4 -R 14 start     ← Matek V1.5 第二颗（SPI4）
+#   icm20602  -s -b 4 -R 12 start     ← Matek V1.0 第二颗（SPI4）
+#   dps310 -I start -a 118            ← Matek 的气压计（I2C）
+#   qmc5883l -X start -a 13           ← Matek 的外部磁力计
+#
+# ⚠ 保留 board_adc start：
+#   本板确实有 ADC 电池电压检测（PC4，VIN 分压 47K/4.7K），
+#   但 ADC 的通道配置（board_config.h）和 VREFBUF 使能（init.c）
+#   在「ADC 电池电压」那个 commit 里一起改，现在保持原样即可。
+#
+# 每个传感器在它自己的 commit 里加启动行，例如：
+#   bmi088 -A -s -b 2 -R 1 start
+#   bmi088 -G -s -b 2 -R 1 start
+#   vl53l0x start -I -b 1 -a 0x29 -R 25
+#   pmw3901 -s -b 3 -R 0
 
 board_adc start
-
-# Different board versions have different IMUs, so we try all known options
-
-# Internal SPI bus ICM-42688P (SPI1) on V3 board, PITCH180 orientation
-if ! icm42688p -s -b 1 -R 12 start
-then
-	# Internal SPI bus MPU-6000 on V1.0 and V1.5 boards
-	mpu6000 -s -b 1 -R 12 start
-fi
-
-# Internal SPI bus ICM-42688P (SPI4) on V3 board, PITCH180_YAW90 orientation
-if ! icm42688p -s -b 4 -R 26 start
-then
-	# Internal SPI bus ICM-42605 on V1.5 board, ROTATION_ROLL_180_YAW_270 orientation
-	if ! icm42605 -s -b 4 -R 14 start
-	then
-		# Internal SPI bus ICM-20602 on V1.0 board, PITCH180 orientation
-		icm20602 -s -b 4 -R 12 start
-	fi
-fi
-
-# Internal baro
-dps310 -I start -a 118
-
-# External mag
-qmc5883l -X start -a 13

@@ -1,15 +1,12 @@
 #!/bin/sh
 #
-# board specific extras init
+# rm2027/fmu-h743 板级附加初始化
 #------------------------------------------------------------------------------
-
-# if ! param compare OSD_ATXXXX_CFG 0
-# then
-# 	atxxxx start -s
-# fi
-
-atxxxx start -s
-
-
-# DShot telemetry is always on UART7
-# dshot telemetry -d /dev/ttyS5
+#
+# 模板（matek/h743-slim）在这里做的：
+#   atxxxx start -s                    ← Matek 的 MAX7456 类 OSD 芯片（SPI2, CS=PB12）
+#   dshot telemetry -d /dev/ttyS5      ← 模板的 DShot 遥测串口（已注释）
+#
+# 两者都不是本板的器件，全部移除。
+# 本板目前没有需要在这里初始化的东西。
+# DShot 遥测（如果将来启用）会在「DShot」commit 里加，走本板的串口。

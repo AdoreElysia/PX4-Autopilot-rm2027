@@ -47,7 +47,6 @@
 
 #include <nuttx/config.h>
 #include <nuttx/board.h>
-#include <nuttx/sdio.h>
 #include <nuttx/mmcsd.h>
 #include <arch/board/board.h>
 #include "arm_internal.h"
@@ -59,10 +58,6 @@
 #include <px4_platform_common/init.h>
 #include <px4_platform/gpio.h>
 #include <px4_platform/board_dma_alloc.h>
-
-// # if defined(FLASH_BASED_PARAMS)
-// #  include <parameters/flashparams/flashfs.h>
-// #endif
 
 __BEGIN_DECLS
 extern void led_init(void);
@@ -133,7 +128,7 @@ __EXPORT void stm32_boardinitialize(void)
 	stm32_spiinitialize();
 
 	/* configure USB interfaces */
-	stm32_usbinitialize();
+	/* 本板无 USB：usb 初始化已移除 */
 
 }
 
@@ -174,33 +169,10 @@ __EXPORT int board_app_initialize(uintptr_t arg)
 		led_on(LED_BLUE);
 	}
 
-#ifdef CONFIG_MMCSD
-	int ret = stm32_sdio_initialize();
+	/* 本板无 SD 卡槽：MMCSD 初始化已移除 */
+	/* 本板无 USB：usb 初始化已移除 */
 
-	if (ret != OK) {
-		led_on(LED_BLUE);
-	}
-
-#endif
-
-
-// #if defined(FLASH_BASED_PARAMS)
-// 	static sector_descriptor_t params_sector_map[] = {
-// 		{6, 128 * 1024, 0x081C0000},
-// 		{7, 128 * 1024, 0x081E0000},
-// 		{0, 0, 0},
-// 	};
-
-// 	/* Initialize the flashfs layer to use heap allocated memory */
-// 	int result = parameter_flashfs_init(params_sector_map, NULL, 0);
-
-// 	if (result != OK) {
-// 		syslog(LOG_ERR, "[boot] FAILED to init params in FLASH %d\n", result);
-// 		led_on(LED_BLUE);
-// 		return -ENODEV;
-// 	}
-
-// #endif
+	/* 参数存储（FLASH_BASED_PARAMS）在阶段 2 配置 script.ld 后启用 */
 
 	/* Configure the HW based on the manifest */
 	px4_platform_configure();
