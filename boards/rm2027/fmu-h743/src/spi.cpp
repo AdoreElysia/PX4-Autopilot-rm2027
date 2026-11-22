@@ -32,6 +32,7 @@
  ****************************************************************************/
 
 #include <px4_arch/spi_hw_description.h>
+#include <drivers/drv_sensor.h>
 #include <nuttx/spi/spi.h>
 
 
@@ -61,6 +62,13 @@
  */
 constexpr px4_spi_bus_t px4_spi_buses[SPI_BUS_MAX_BUS_ITEMS] = {
 	initSPIBus(SPI::Bus::SPI2, {
+		// BMI088 是双 die 器件：加速度计和陀螺仪各有独立的 CS 与 DRDY。
+		// 驱动按 devtype 分支（BMI088.cpp:43/46）。
+		//
+		// 加速度计：CS = PC0 (CSB1)，DRDY = PE3 (INT1)
+		initSPIDevice(DRV_ACC_DEVTYPE_BMI088, SPI::CS{GPIO::PortC, GPIO::Pin0}, SPI::DRDY{GPIO::PortE, GPIO::Pin3}),
+		// 陀螺仪：  CS = PC1 (CSB2)，DRDY = PE4 (INT3)
+		initSPIDevice(DRV_GYR_DEVTYPE_BMI088, SPI::CS{GPIO::PortC, GPIO::Pin1}, SPI::DRDY{GPIO::PortE, GPIO::Pin4}),
 	}),
 };
 

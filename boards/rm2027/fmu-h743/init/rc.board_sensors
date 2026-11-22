@@ -26,3 +26,13 @@
 #   pmw3901 -s -b 3 -R 0
 
 board_adc start
+
+# ── BMI088（SPI2 主 IMU）────────────────────────────────────────
+# -A 加速度计 / -G 陀螺仪，两颗 die 分别启动。
+# -b 2 = SPI2（本板：SCK=PD3 MISO=PC2 MOSI=PC3）
+#        accel CS=PC0(CSB1) DRDY=PE3(INT1)
+#        gyro  CS=PC1(CSB2) DRDY=PE4(INT3)
+# -R 1 = ROTATION_YAW_45（只绕 Z 顺时针 45°，俯视）
+#        由安装方向决定；换安装方向必须重跑六面标定。
+bmi088 -A -s -b 2 -R 1 start
+bmi088 -G -s -b 2 -R 1 start

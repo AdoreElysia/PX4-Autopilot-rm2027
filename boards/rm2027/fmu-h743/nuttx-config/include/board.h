@@ -416,9 +416,13 @@
 #define GPIO_SPI1_MOSI   GPIO_SPI1_MOSI_3               /* PD7  */
 #define GPIO_SPI1_SCK    ADJ_SLEW_RATE(GPIO_SPI1_SCK_1) /* PA5  */
 
-#define GPIO_SPI2_MISO   GPIO_SPI2_MISO_1               /* PB14 */
-#define GPIO_SPI2_MOSI   GPIO_SPI2_MOSI_1               /* PB15 */
-#define GPIO_SPI2_SCK    ADJ_SLEW_RATE(GPIO_SPI2_SCK_4) /* PB13 */
+/* ★ 本板 SPI2 = Bosch BMI088（主 IMU）
+ *   模板 matek 用的是 PB13/PB14/PB15，本板是 PD3/PC2/PC3。
+ *   引脚来自本板网表；AF 复用号由 GPIO_SPI2_*_n 的 _n 后缀决定，
+ *   这里选的是与引脚物理位置匹配的那一组。 */
+#define GPIO_SPI2_MISO   GPIO_SPI2_MISO_2               /* PC2  ← 本板 */
+#define GPIO_SPI2_MOSI   GPIO_SPI2_MOSI_3               /* PC3  ← 本板 */
+#define GPIO_SPI2_SCK    ADJ_SLEW_RATE(GPIO_SPI2_SCK_5) /* PD3  ← 本板 */
 
 #define GPIO_SPI3_MISO   GPIO_SPI3_MISO_1               /* PB4  */
 #define GPIO_SPI3_MOSI   GPIO_SPI3_MOSI_4               /* PB5  */
