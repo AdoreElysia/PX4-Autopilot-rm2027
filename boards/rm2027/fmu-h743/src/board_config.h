@@ -53,7 +53,10 @@
  * Definitions
  ****************************************************************************************************/
 
-// #define FLASH_BASED_PARAMS
+/* ★ 本板无 SD 卡也没有 USB：参数无处可存。
+ * 不开这个 ⇒ 每次上电参数全丢、标定白做。
+ * 占用最后一个 128K 扇区 0x081E0000（配套 script.ld 的 FLASH LENGTH 1792K） */
+#define FLASH_BASED_PARAMS
 
 
 /* LEDs are driven with push open drain to support Anode to 5V or 3.3V */

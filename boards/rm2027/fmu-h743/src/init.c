@@ -59,6 +59,10 @@
 #include <px4_platform/gpio.h>
 #include <px4_platform/board_dma_alloc.h>
 
+#if defined(FLASH_BASED_PARAMS)
+#  include <parameters/flashparams/flashfs.h>
+#endif
+
 __BEGIN_DECLS
 extern void led_init(void);
 extern void led_on(int led);
@@ -172,7 +176,24 @@ __EXPORT int board_app_initialize(uintptr_t arg)
 	/* 本板无 SD 卡槽：MMCSD 初始化已移除 */
 	/* 本板无 USB：usb 初始化已移除 */
 
-	/* 参数存储（FLASH_BASED_PARAMS）在阶段 2 配置 script.ld 后启用 */
+#if defined(FLASH_BASED_PARAMS)
+	/* 参数存片内 flash 最后一个扇区（扇区 15 = 0x081E0000，128K）。
+	 * 本板无 SD 卡，这是唯一的参数落盘方式。 */
+	static sector_descriptor_t params_sector_map[] = {
+		{15, 128 * 1024, 0x081E0000},
+		{0, 0, 0},
+	};
+
+	/* Initialize the flashfs layer to use heap allocated memory */
+	int result = parameter_flashfs_init(params_sector_map, NULL, 0);
+
+	if (result != OK) {
+		syslog(LOG_ERR, "[boot] FAILED to init params in FLASH %d\n", result);
+		led_on(LED_BLUE);
+		return -ENODEV;
+	}
+
+#endif
 
 	/* Configure the HW based on the manifest */
 	px4_platform_configure();

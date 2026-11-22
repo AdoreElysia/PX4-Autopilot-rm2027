@@ -55,17 +55,21 @@
  ************************************************************************************/
 
 /* Clocking *************************************************************************/
-/* The MatekH743-Slim  board provides the following clock sources:
+/* rm2027/fmu-h743 板的时钟源
  *
- *   X1: 8 MHz crystal for HSE
+ *   X1: 25 MHz 晶振（HSE）—— 这是本板与 matek/h743-slim 模板的第一处硬件差异
  *
- * So we have these clock source available within the STM32
+ * 可用的时钟源：
  *
- *   HSI: 64 MHz RC factory-trimmed
- *   HSE:  8 MHz crystal for HSE
+ *   HSI: 64 MHz RC（出厂校准）
+ *   HSE: 25 MHz 晶振
+ *
+ * ⚠ 为什么必须改：模板是 8MHz，PLL 按 M=1/N=120 算。
+ *   若本板 25MHz 仍用模板参数，SYSCLK = 25/1*120/2 = 1500MHz，
+ *   远超 480MHz 上限，芯片会立刻 double fault。
  */
 
-#define STM32_BOARD_XTAL        8000000ul
+#define STM32_BOARD_XTAL        25000000ul
 
 #define STM32_HSI_FREQUENCY     16000000ul
 #define STM32_LSI_FREQUENCY     32000
@@ -74,7 +78,7 @@
 
 /* Main PLL Configuration.
  *
- * PLL source is HSE = 8,000,000
+ * PLL source is HSE = 25,000,000
  *
  * PLL_VCOx = (STM32_HSE_FREQUENCY / PLLM) * PLLN
  * Subject to:
@@ -99,11 +103,18 @@
 
 /* PLL1, wide 4 - 8 MHz input, enable DIVP, DIVQ, DIVR
  *
- *   PLL1_VCO = (8,000,000 / 1) * 120 = 960 MHz
+ *   ⚠ 25MHz 晶振：PLL1M 必须 ≥ 4 才能把参考频率降到 4-8MHz 档
+ *     （RCC_PLLCFGR_PLL1RGE_4_8_MHZ）。模板的 M=1 是给 8MHz 用的。
  *
- *   PLL1P = PLL1_VCO/2  = 960 MHz / 2   = 480 MHz
+ *   PLL1M = 5  → 参考 = 25,000,000 / 5 = 5 MHz（落在 4-8MHz 档，RGE 不用改）
+ *   PLL1N = 192 → PLL1_VCO = 5 MHz * 192 = 960 MHz
+ *
+ *   PLL1P = PLL1_VCO/2  = 960 MHz / 2   = 480 MHz   ← SYSCLK
  *   PLL1Q = PLL1_VCO/4  = 960 MHz / 4   = 240 MHz
  *   PLL1R = PLL1_VCO/8  = 960 MHz / 8   = 120 MHz
+ *
+ *   ★ 三个输出与模板（8MHz/M1/N120）完全一致 —— 这是刻意的，
+ *     保证 SPI/ADC/USB 等外设的时钟不变，减少变量。
  */
 
 #define STM32_PLLCFG_PLL1CFG    (RCC_PLLCFGR_PLL1VCOSEL_WIDE | \
@@ -111,50 +122,59 @@
 				 RCC_PLLCFGR_DIVP1EN | \
 				 RCC_PLLCFGR_DIVQ1EN | \
 				 RCC_PLLCFGR_DIVR1EN)
-#define STM32_PLLCFG_PLL1M       RCC_PLLCKSELR_DIVM1(1)
-#define STM32_PLLCFG_PLL1N       RCC_PLL1DIVR_N1(120)
+#define STM32_PLLCFG_PLL1M       RCC_PLLCKSELR_DIVM1(5)
+#define STM32_PLLCFG_PLL1N       RCC_PLL1DIVR_N1(192)
 #define STM32_PLLCFG_PLL1P       RCC_PLL1DIVR_P1(2)
 #define STM32_PLLCFG_PLL1Q       RCC_PLL1DIVR_Q1(4)
 #define STM32_PLLCFG_PLL1R       RCC_PLL1DIVR_R1(8)
 
-#define STM32_VCO1_FREQUENCY     ((STM32_HSE_FREQUENCY / 1) * 120)
+#define STM32_VCO1_FREQUENCY     ((STM32_HSE_FREQUENCY / 5) * 192)
 #define STM32_PLL1P_FREQUENCY    (STM32_VCO1_FREQUENCY / 2)
 #define STM32_PLL1Q_FREQUENCY    (STM32_VCO1_FREQUENCY / 4)
 #define STM32_PLL1R_FREQUENCY    (STM32_VCO1_FREQUENCY / 8)
 
-/* PLL2 */
+/* PLL2
+ *
+ *   25MHz: M=5 → 5MHz, N=96 → VCO 480MHz, P=Q=R=5 → 96 MHz
+ *   ★ 输出 96/96/96 与模板一致（SPI123 / SPI45 / ADC 的时钟源）
+ *     模板原式：M=2, N=48 → VCO 192MHz, /2 = 96MHz
+ */
 
 #define STM32_PLLCFG_PLL2CFG     (RCC_PLLCFGR_PLL2VCOSEL_WIDE | \
 				  RCC_PLLCFGR_PLL2RGE_4_8_MHZ | \
 				  RCC_PLLCFGR_DIVP2EN | \
 				  RCC_PLLCFGR_DIVQ2EN | \
 				  RCC_PLLCFGR_DIVR2EN)
-#define STM32_PLLCFG_PLL2M       RCC_PLLCKSELR_DIVM2(2)
-#define STM32_PLLCFG_PLL2N       RCC_PLL2DIVR_N2(48)
-#define STM32_PLLCFG_PLL2P       RCC_PLL2DIVR_P2(2)
-#define STM32_PLLCFG_PLL2Q       RCC_PLL2DIVR_Q2(2)
-#define STM32_PLLCFG_PLL2R       RCC_PLL2DIVR_R2(2)
+#define STM32_PLLCFG_PLL2M       RCC_PLLCKSELR_DIVM2(5)
+#define STM32_PLLCFG_PLL2N       RCC_PLL2DIVR_N2(96)
+#define STM32_PLLCFG_PLL2P       RCC_PLL2DIVR_P2(5)
+#define STM32_PLLCFG_PLL2Q       RCC_PLL2DIVR_Q2(5)
+#define STM32_PLLCFG_PLL2R       RCC_PLL2DIVR_R2(5)
 
-#define STM32_VCO2_FREQUENCY     ((STM32_HSE_FREQUENCY / 2) * 48)
-#define STM32_PLL2P_FREQUENCY    (STM32_VCO2_FREQUENCY / 2)
-#define STM32_PLL2Q_FREQUENCY    (STM32_VCO2_FREQUENCY / 2)
-#define STM32_PLL2R_FREQUENCY    (STM32_VCO2_FREQUENCY / 2)
+#define STM32_VCO2_FREQUENCY     ((STM32_HSE_FREQUENCY / 5) * 96)
+#define STM32_PLL2P_FREQUENCY    (STM32_VCO2_FREQUENCY / 5)
+#define STM32_PLL2Q_FREQUENCY    (STM32_VCO2_FREQUENCY / 5)
+#define STM32_PLL2R_FREQUENCY    (STM32_VCO2_FREQUENCY / 5)
 
-/* PLL3 */
+/* PLL3
+ *
+ *   25MHz: M=5 → 5MHz, N=96 → VCO 480MHz, P=5→96, Q=10→48, R=5→96
+ *   ★ 输出 96/48/96 与模板一致（USB/SDMMC 用；本板两者都没接，但保持合法）
+ */
 
 #define STM32_PLLCFG_PLL3CFG    (RCC_PLLCFGR_PLL3VCOSEL_WIDE | \
 				 RCC_PLLCFGR_PLL3RGE_4_8_MHZ | \
 				 RCC_PLLCFGR_DIVQ3EN)
-#define STM32_PLLCFG_PLL3M      RCC_PLLCKSELR_DIVM3(2)
-#define STM32_PLLCFG_PLL3N      RCC_PLL3DIVR_N3(48)
-#define STM32_PLLCFG_PLL3P      RCC_PLL3DIVR_P3(2)
-#define STM32_PLLCFG_PLL3Q      RCC_PLL3DIVR_Q3(4)
-#define STM32_PLLCFG_PLL3R      RCC_PLL3DIVR_R3(2)
+#define STM32_PLLCFG_PLL3M      RCC_PLLCKSELR_DIVM3(5)
+#define STM32_PLLCFG_PLL3N      RCC_PLL3DIVR_N3(96)
+#define STM32_PLLCFG_PLL3P      RCC_PLL3DIVR_P3(5)
+#define STM32_PLLCFG_PLL3Q      RCC_PLL3DIVR_Q3(10)
+#define STM32_PLLCFG_PLL3R      RCC_PLL3DIVR_R3(5)
 
-#define STM32_VCO3_FREQUENCY    ((STM32_HSE_FREQUENCY / 2) * 48)
-#define STM32_PLL3P_FREQUENCY   (STM32_VCO3_FREQUENCY / 2)
-#define STM32_PLL3Q_FREQUENCY   (STM32_VCO3_FREQUENCY / 4)
-#define STM32_PLL3R_FREQUENCY   (STM32_VCO3_FREQUENCY / 2)
+#define STM32_VCO3_FREQUENCY    ((STM32_HSE_FREQUENCY / 5) * 96)
+#define STM32_PLL3P_FREQUENCY   (STM32_VCO3_FREQUENCY / 5)
+#define STM32_PLL3Q_FREQUENCY   (STM32_VCO3_FREQUENCY / 10)
+#define STM32_PLL3R_FREQUENCY   (STM32_VCO3_FREQUENCY / 5)
 
 /* SYSCLK = PLL1P = 480MHz
  * CPUCLK = SYSCLK / 1 = 480 MHz

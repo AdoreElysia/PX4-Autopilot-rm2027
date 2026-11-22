@@ -110,7 +110,17 @@
 MEMORY
 {
 	ITCM_RAM  (rwx) : ORIGIN = 0x00000000, LENGTH =   64K
-	FLASH      (rx) : ORIGIN = 0x08020000, LENGTH = 1920K
+	/* ★ 本板无 SD 卡：参数必须存在片内 flash。
+	 *   0x08000000 ~ 0x0801FFFF  128K  bootloader（本阶段暂不使用，但保留）
+	 *   0x08020000 ~ 0x081DFFFF 1792K  app
+	 *   0x081E0000 ~ 0x081FFFFF  128K  flash 参数区（扇区 15）
+	 *
+	 * ⚠ 模板 matek 是 1920K（用满到 0x081FFFFF），因为它有 SD 卡存参数。
+	 *   本板没有 SD 卡，必须留这 128K，否则每次上电参数全丢、标定白做。
+	 *   配套：src/board_config.h 的 FLASH_BASED_PARAMS
+	 *         src/init.c 的 params_sector_map = {15, 128K, 0x081E0000}
+	 */
+	FLASH      (rx) : ORIGIN = 0x08020000, LENGTH = 1792K
 
 	DTCM1_RAM (rwx) : ORIGIN = 0x20000000, LENGTH =   64K
 	DTCM2_RAM (rwx) : ORIGIN = 0x20010000, LENGTH =   64K
