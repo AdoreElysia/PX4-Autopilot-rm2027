@@ -36,3 +36,11 @@ board_adc start
 #        由安装方向决定；换安装方向必须重跑六面标定。
 bmi088 -A -s -b 2 -R 1 start
 bmi088 -G -s -b 2 -R 1 start
+
+# ── VL53L0X（I2C1 板载测距）─────────────────────────────────────
+# -I = 内部 I2C 总线（不是 -X 外部）
+# -b 1 = I2C1
+# -a 0x29 = 出厂固定地址
+# -R 25 = ROTATION_NONE（本板正装）
+# ⚠ XSHUT=PC13 由 init.c 在 board initialize 时拉高，驱动启动时芯片已就绪
+vl53l0x start -I -b 1 -a 0x29 -R 25

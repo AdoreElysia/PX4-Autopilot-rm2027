@@ -151,6 +151,16 @@
 /* 本板无 USB：OTG_FS 与 VBUS 定义已移除 */
 
 
+/* 板载 VL53L0CX 的 XSHUT（PC13）—— 必须由软件主动拉高
+ *
+ *   ⚠ 硬件坑：PC13 上电后是 ANALOG + IDR=0，XSHUT 为低电平，
+ *     VL53 一直处于 RESET 态。原理图 R17 的 10k 上拉没起作用。
+ *     不拉高 ⇒ i2cdetect 能 ACK，但寄存器全部不响应（全部读 0）。
+ *
+ *   拉高后需等 ≥ 1 ms 才能访问 I2C（DS11555 §4.1），init.c 里留了 10 ms。
+ */
+#define GPIO_VL53_XSHUT (GPIO_OUTPUT|GPIO_PUSHPULL|GPIO_SPEED_2MHz|GPIO_OUTPUT_SET|GPIO_PORTC|GPIO_PIN13)
+
 /* High-resolution timer */
 #define HRT_TIMER               2  /* use timer8 for the HRT */
 #define HRT_TIMER_CHANNEL       1  /* use capture/compare channel 3 */
