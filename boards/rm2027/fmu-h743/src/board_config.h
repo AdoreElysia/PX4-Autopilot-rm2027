@@ -98,29 +98,46 @@
 #define ADC1_CH(n)                  (n)
 
 /* Define GPIO pins used as ADC N.B. Channel numbers must match below  */
+/* ★ 本板只有两路 ADC 引脚（模板 matek 有 6 路）
+ *
+ *   PC4 = ADC12_INP4   ← 电池电压（VIN 分压 47K/4.7K）
+ *   PC1 = ADC123_INP11 ← 电流占位（无硬件，BAT1_A_PER_V=0 使其恒为 0）
+ *
+ *   ⚠ 这里的顺序必须与下面 ADC_CHANNELS 的通道号逻辑一致：
+ *     ADC_CHANNELS 是位掩码 (1<<CH)，而本数组是引脚列表。
+ *     PX4 的 board_adc 驱动按数组顺序配置引脚，按位掩码读通道。
+ *     两者必须描述同一组物理引脚，否则读到的通道会错位。
+ */
 #define PX4_ADC_GPIO  \
-	/* PC0  */  GPIO_ADC123_INP10, \
 	/* PC1  */  GPIO_ADC123_INP11, \
-	/* PA4  */  GPIO_ADC12_INP18, \
-	/* PA7  */  GPIO_ADC12_INP7, \
-	/* PC4  */  GPIO_ADC12_INP4, \
-	/* PC5  */  GPIO_ADC12_INP8
+	/* PC4  */  GPIO_ADC12_INP4
 
 /* Define Channel numbers must match above GPIO pin IN(n)*/
-#define ADC_BATTERY_VOLTAGE_CHANNEL     /* PC0  */  ADC1_CH(10)
-#define ADC_BATTERY_CURRENT_CHANNEL     /* PC1  */  ADC1_CH(11)
-#define ADC_BATTERY2_VOLTAGE_CHANNEL    /* PA4  */  ADC1_CH(18)
-#define ADC_BATTERY2_CURRENT_CHANNEL    /* PA7  */  ADC1_CH(7)
-#define ADC_AIRSPEED_IN_CHANNEL         /* PC4  */  ADC1_CH(4)
-#define ADC_RSSI_IN_CHANNEL             /* PC5  */  ADC1_CH(8)
+/* ★ 本板只有一路电池电压检测，无电流采样。
+ *
+ *   硬件：VIN → R32 47K → PC4/ADC1_IN4 → R33 4.7K → GND
+ *         分压比 = (47 + 4.7) / 4.7 = 11
+ *   模板 matek 有 6 路 ADC（电池、电池2、空速、RSSI 等），本板一个都没有。
+ *
+ *   ⚠ CURRENT 通道用 CH(11) 占位（模板也是这么做的）：
+ *     配 BAT1_A_PER_V=0 时电流恒为 0，不需要真实采样通道。
+ *     ADC_CHANNELS 必须包含它，否则 PX4 的 ADC 驱动会因通道数不匹配报错。
+ */
+#define ADC_BATTERY_VOLTAGE_CHANNEL     ADC1_CH(4)    /* PC4，VIN 分压 47K/4.7K */
+#define ADC_BATTERY_CURRENT_CHANNEL     ADC1_CH(11)   /* PC1 占位，无电流检测 */
+
+/* VREF+ 没有外接 3.3V，只挂了 C31，设计意图是使用 STM32H7 内部 VREFBUF。
+ * 在 board_app_initialize() 里使能 VREFBUF，输出 2.5V（VSCALE=000）。
+ * ⚠ 不能写 3.3f：VREFBUF 只支持 2.5V / 2.048V / 1.8V 三档。 */
+#define BOARD_ADC_USE_VREFBUF           1
+#define BOARD_ADC_POS_REF_V             2.5f
+
+/* v2 板电池电压检测有效 */
+#define BOARD_ADC_BRICK_VALID           1
 
 #define ADC_CHANNELS \
 	((1 << ADC_BATTERY_VOLTAGE_CHANNEL) | \
-	 (1 << ADC_BATTERY_CURRENT_CHANNEL) | \
-	 (1 << ADC_BATTERY2_VOLTAGE_CHANNEL) | \
-	 (1 << ADC_BATTERY2_CURRENT_CHANNEL) | \
-	 (1 << ADC_AIRSPEED_IN_CHANNEL) | \
-	 (1 << ADC_RSSI_IN_CHANNEL))
+	 (1 << ADC_BATTERY_CURRENT_CHANNEL))
 
 /* 本板无 CAN：CAN Silence 定义已移除 */
 
