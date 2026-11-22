@@ -120,7 +120,24 @@ MEMORY
 	 *   配套：src/board_config.h 的 FLASH_BASED_PARAMS
 	 *         src/init.c 的 params_sector_map = {15, 128K, 0x081E0000}
 	 */
-	FLASH      (rx) : ORIGIN = 0x08020000, LENGTH = 1792K
+	/* ★ 本板不使用 bootloader：app 直接从 0x08000000 启动。
+	 *   0x08000000 ~ 0x081DFFFF  1920K  app
+	 *   0x081E0000 ~ 0x081FFFFF   128K  flash 参数区（扇区 15）
+	 *
+	 * ⚠ 为什么不要 bootloader：
+	 *   1. 本板没有 USB 座，USART1 也未引出 ⇒ 没有上传固件的通道，
+	 *      bootloader 名义上支持但实际不可用。
+	 *   2. bootloader 会先占用 USART1 等上传命令（bl.c 的 while(true)），
+	 *      该脚悬空收到噪声会被当成命令字节，可能把刚烧的 app 擦掉
+	 *      （2026-11-18 实测过，现象是「烧进去一复位就回 bootloader」）。
+	 *   3. 烧录顺序无解：烧完 bootloader 它会立刻运行并跳到空的 app 区，
+	 *      触发 double fault 锁死芯片，除非断电。
+	 *   ⇒ 去掉这一层，烧录即运行，行为可预测。
+	 *
+	 * ⚠ 将来若恢复 bootloader：
+	 *   ORIGIN 改回 0x08020000、LENGTH 改回 1792K，并恢复 bootloader 相关文件。
+	 */
+	FLASH      (rx) : ORIGIN = 0x08000000, LENGTH = 1920K
 
 	DTCM1_RAM (rwx) : ORIGIN = 0x20000000, LENGTH =   64K
 	DTCM2_RAM (rwx) : ORIGIN = 0x20010000, LENGTH =   64K

@@ -53,9 +53,27 @@
  * Definitions
  ****************************************************************************************************/
 
-/* ★ 本板无 SD 卡也没有 USB：参数无处可存。
- * 不开这个 ⇒ 每次上电参数全丢、标定白做。
- * 占用最后一个 128K 扇区 0x081E0000（配套 script.ld 的 FLASH LENGTH 1792K） */
+/* ★ 参数存储：片内 flash 最后一个 128K 扇区
+ *
+ * 本板无 SD 卡、无 USB：参数没有别的落盘方式。不开这个 ⇒ 每次上电参数全丢、
+ * 标定白做（加计/陀螺零偏、磁罗盘、RC 校准全部每次重新来）。
+ *
+ * 配套关系（三处必须一致，改一处就要改另外两处）：
+ *   script.ld:      FLASH ORIGIN=0x08000000 LENGTH=1920K  （0x08000000~0x081DFFFF）
+ *   src/init.c:     params_sector_map = {15, 128*1024, 0x081E0000}
+ *   board_config.h: FLASH_BASED_PARAMS（本行）
+ *
+ *   扇区 15 = 0x081E0000~0x081FFFFF = 128K → 正好接在 app 区之后，
+ *   到 2MB flash 末尾为止，不重叠也不浪费。
+ *
+ * ⚠ script.ld 的 LENGTH 就是「不许越界」的硬约束：app 一旦超过 1920K，
+ *   链接器会直接报错（region FLASH overflowed），不会静默踩到参数区。
+ *
+ * ⚠ 本 commit 去掉 bootloader 后，ORIGIN 从 0x08020000 变成 0x08000000、
+ *   LENGTH 从 1792K 变成 1920K，所以上面的数字跟着更新；
+ *   params_sector_map 不变（扇区 15 始终在 app 区之外）。
+ *   若将来恢复 bootloader，同步改成 ORIGIN=0x08020000 / LENGTH=1792K。
+ */
 #define FLASH_BASED_PARAMS
 
 

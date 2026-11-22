@@ -30,19 +30,8 @@
 # POSSIBILITY OF SUCH DAMAGE.
 #
 ############################################################################
-if("${PX4_BOARD_LABEL}" STREQUAL  "bootloader")
-	add_library(drivers_board
-		bootloader_main.c
-	)
-	target_link_libraries(drivers_board
-		PRIVATE
-			nuttx_arch
-			nuttx_drivers
-			bootloader
-	)
-	target_include_directories(drivers_board PRIVATE ${PX4_SOURCE_DIR}/platforms/nuttx/src/bootloader/common)
-
-else()
+# 本板不使用 bootloader：app 直接从 0x08000000 启动（见 script.ld）。
+# 若将来恢复，参考 upstream 的 matek/h743-slim 的 CMakeLists。
 	add_library(drivers_board
 		i2c.cpp
 		init.c
@@ -62,4 +51,3 @@ else()
 			nuttx_drivers
 			px4_layer
 	)
-endif()
