@@ -15,11 +15,24 @@ CONFIG_BOARD_ARCHITECTURE="cortex-m7"
 # ⚠ dataman / logger 仍会尝试写 /fs/microsd 并报 WARN/ERROR（另一套逻辑，
 #   不受本宏影响），但不会阻止解锁。
 CONFIG_BOARD_NO_SDCARD=y
-CONFIG_BOARD_SERIAL_GPS1="/dev/ttyS1"
+
+# ════════ 串口分配（本板）════════
+# ttyS 编号规则：NuttX 按 g_uart_devs 数组顺序
+#   [0]USART1 [1]USART2 [2]USART3 [3]UART4 [4]UART5 [5]USART6 [6]UART7 [7]UART8
+# 跳过未启用的，从 0 连续递增。
+#
+# 本配置启用全部 8 个串口，编号连续无空缺：
+#   ttyS0=USART1  ttyS1=USART2  ttyS2=USART3  ttyS3=UART4
+#   ttyS4=UART5   ttyS5=USART6  ttyS6=UART7   ttyS7=UART8
+#
+# ⚠ 关掉任何一个串口，后面所有编号都会前移（这是踩过的坑）。
+
+# TELEM1 = USART3 = ttyS2 -> CH340 -> 921600 8N1
 CONFIG_BOARD_SERIAL_TEL1="/dev/ttyS2"
-CONFIG_BOARD_SERIAL_TEL2="/dev/ttyS3"
-CONFIG_BOARD_SERIAL_TEL3="/dev/ttyS5"
-CONFIG_BOARD_SERIAL_TEL4="/dev/ttyS6"
+
+# RC 输入 = UART5 = ttyS4（DBUS / W.BUS）
+# ⚠ 缺这一行 rc_input 不会启动
+CONFIG_BOARD_SERIAL_RC="/dev/ttyS4"
 CONFIG_DRIVERS_ADC_BOARD_ADC=y
 CONFIG_COMMON_DISTANCE_SENSOR=y
 CONFIG_DRIVERS_DSHOT=y

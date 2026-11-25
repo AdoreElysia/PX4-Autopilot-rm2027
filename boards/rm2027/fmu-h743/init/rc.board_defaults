@@ -3,14 +3,26 @@
 # rm2027/fmu-h743 参数默认值
 #------------------------------------------------------------------------------
 #
-# 模板（matek/h743-slim）在这里设的电池参数：
+# 约定：需要【覆盖参数区已有值】的用 param set（不是 set-default），
+#       因为 set-default 对已赋值的参数不生效（实测踩过）。
+#
+# ── MAVLink 串口 ────────────────────────────────────────────────
+# USART3 = ttyS2 = CH340。NuttX 里 USART3_BAUD 已设 921600，
+# 这里再用 param set 保证 PX4 起来后也是 921600。
+param set SER_TEL1_BAUD 921600
+
+# ── MAVLink 带宽 ────────────────────────────────────────────────
+# MAV_0_RATE 默认 1200 B/s，会把所有流压到 13.5%（实测 tx rate mult 0.135）。
+# 设 0 = 自动取波特率的一半（921600 -> 约 46 KB/s）。
+# ⚠ 必须用 param set：参数区里已有 1200，set-default 不生效。
+param set MAV_0_RATE 0
+
+# ── 未设置（留给后续 commit）────────────────────────────────────
+#
+# 模板（matek/h743-slim）原来在这里设的电池参数已移除：
 #   param set-default BAT1_V_DIV   11     ← 与模板的硬件分压比绑死
 #   param set-default BAT1_A_PER_V 40
 #   param set-default BAT2_V_DIV   11
 #   param set-default BAT2_A_PER_V 40
-#
-# 本板只有一路电池、无电流采样；分压比需要按本板原理图确认后
+# 本板只有一路电池、无电流采样；分压比要按本板原理图确认后
 # 在「ADC 电池电压」commit 里设置，现在不写死。
-#
-# 约定：需要【覆盖参数区已有值】的用 param set（不是 set-default），
-#       因为 set-default 对已赋值的参数不生效（实测踩过）。
