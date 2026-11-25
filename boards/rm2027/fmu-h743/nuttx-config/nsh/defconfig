@@ -212,6 +212,25 @@ CONFIG_STM32H7_USART_BREAKS=y
 CONFIG_STM32H7_USART_INVERT=y
 CONFIG_STM32H7_USART_SINGLEWIRE=y
 CONFIG_STM32H7_USART_SWAP=y
+# ════════ syslog 出口（必须，否则 PX4_INFO/ERR 会死循环）════════
+#
+# ★ 症状：固件能启动到 idle 循环，但 nsh 与所有 PX4 模块都不启动，
+#   串口一个字都不输出（SWD 读 USART 的 CR1 恒为 0，外设从未初始化）。
+#
+# ★ 根因：本板的 CONFIG_NO_SERIAL_CONSOLE=y（8 个串口的 *_SERIAL_CONSOLE
+#   一个都没设），于是 syslog 的默认出口链一个都没接上：
+#       SYSLOG_CHARDEV 未开 / RAMLOG 未开 / SYSLOG_CONSOLE 未开
+#   而 CONFIG_SYSLOG=y 仍然成立 ⇒ 任何 PX4_INFO/ERR 进去都在等一个
+#   不存在的消费者，调用线程永久卡在 syslog_flush()。
+#   SWD 抓到的现象：PC 停在 syslog_flush()，连续多次读数完全不变。
+#
+# ★ 修法：开 RAMLOG，让 syslog 写进内存环形缓冲（/dev/kmsg）。
+#   日志有了真实出口就不会阻塞；需要时还能用 dmesg 读出来。
+#   RAMLOG 是纯内存缓冲，不依赖任何串口/硬件，与「本板没有串口控制台」不矛盾。
+#
+# ⚠ 这是本板能启动的硬前提，与用哪个串口做 MAVLink 无关。
+CONFIG_RAMLOG=y
+CONFIG_RAMLOG_SYSLOG=y
 CONFIG_SYSTEM_NSH=y
 CONFIG_TASK_NAME_SIZE=24
 CONFIG_UART4_BAUD=57600
