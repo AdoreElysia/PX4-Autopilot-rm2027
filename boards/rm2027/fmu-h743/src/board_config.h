@@ -144,7 +144,9 @@
 
 /* PWM
  */
-#define DIRECT_PWM_OUTPUT_CHANNELS   12
+/* 4 路 DShot（TIM1 CH3/CH2 + TIM8 CH3/CH4），见 src/timer_config.cpp。
+ * 模板 matek 是 12 路，本板只有 4 个 ESC 座。 */
+#define DIRECT_PWM_OUTPUT_CHANNELS   4
 
 
 /* Spare GPIO */
