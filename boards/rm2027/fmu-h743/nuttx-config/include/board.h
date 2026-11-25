@@ -373,7 +373,7 @@
 #define GPIO_USART1_RX   GPIO_USART1_RX_2   /* PA10 */
 #define GPIO_USART1_TX   GPIO_USART1_TX_2   /* PA9  */
 
-#define GPIO_USART2_RX   GPIO_USART2_RX_2   /* PD6  */
+#define GPIO_USART2_RX   GPIO_USART2_RX_1   /* PA3  ← 本板（网表 U21.2） */
 #define GPIO_USART2_TX   GPIO_USART2_TX_2   /* PD5  */
 
 #define GPIO_USART3_RX   GPIO_USART3_RX_3   /* PD9  */
@@ -433,9 +433,16 @@
 #define GPIO_SPI2_MOSI   GPIO_SPI2_MOSI_3               /* PC3  ← 本板 */
 #define GPIO_SPI2_SCK    ADJ_SLEW_RATE(GPIO_SPI2_SCK_5) /* PD3  ← 本板 */
 
-#define GPIO_SPI3_MISO   GPIO_SPI3_MISO_1               /* PB4  */
-#define GPIO_SPI3_MOSI   GPIO_SPI3_MOSI_4               /* PB5  */
-#define GPIO_SPI3_SCK    ADJ_SLEW_RATE(GPIO_SPI3_SCK_1) /* PB3  */
+/* ★ 本板 SPI3 = 外挂光流 PMW3901MB
+ *   模板 matek 是 PB3/PB4/PB5，本板是 PC10/PC11/PB2。
+ *   引脚来自本板网表（5 孔排针：GND / SCK / MISO / MOSI / PE14）。
+ *
+ *   ⚠ 这个排针没有 3.3V，模块 VIN 要从旁边 3.3V_H7 焊盘飞线。
+ *   ⚠ PMW3901 芯片 VDD 是 1.8~2.1V，模块自带 LDO；VRE 是 LDO 输出，别喂 3.3V。
+ */
+#define GPIO_SPI3_MISO   GPIO_SPI3_MISO_2               /* PC11 ← 本板 */
+#define GPIO_SPI3_MOSI   GPIO_SPI3_MOSI_3               /* PB2  ← 本板(AF7) */
+#define GPIO_SPI3_SCK    ADJ_SLEW_RATE(GPIO_SPI3_SCK_2) /* PC10 ← 本板 */
 
 #define GPIO_SPI4_MISO   GPIO_SPI4_MISO_1               /* PE13 */
 #define GPIO_SPI4_MOSI   GPIO_SPI4_MOSI_1               /* PE14 */

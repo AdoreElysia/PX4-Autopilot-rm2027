@@ -46,3 +46,11 @@
 //   选 _0（DMA1）与 SPI1/SPI2 的惯例保持一致
 #define DMAMAP_SPI2_RX    DMAMAP_DMA12_SPI2RX_0 /* DMA1:39 */
 #define DMAMAP_SPI2_TX    DMAMAP_DMA12_SPI2TX_0 /* DMA1:40 */
+
+// SPI3 = 外挂光流 PMW3901（CS=PE14）
+// ⚠ 当前 defconfig 里 CONFIG_STM32H7_SPI3_DMA 是【关闭】的，走纯轮询。
+//   但这两个宏必须留着：NuttX 的 stm32_spi.c 里 #ifdef CONFIG_STM32H7_SPI3_DMA
+//   之外的部分也会引用，且 PX4 的 board_dma_map 约定要求每条启用的总线都有映射。
+//   若将来重新尝试 DMA，直接开 CONFIG_STM32H7_SPI3_DMA 即可，不用再改这里。
+#define DMAMAP_SPI3_RX    DMAMAP_DMA12_SPI3RX_0 /* DMA1:61 */
+#define DMAMAP_SPI3_TX    DMAMAP_DMA12_SPI3TX_0 /* DMA1:62 */

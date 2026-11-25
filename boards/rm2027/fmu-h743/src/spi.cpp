@@ -70,6 +70,30 @@ constexpr px4_spi_bus_t px4_spi_buses[SPI_BUS_MAX_BUS_ITEMS] = {
 		// 陀螺仪：  CS = PC1 (CSB2)，DRDY = PE4 (INT3)
 		initSPIDevice(DRV_GYR_DEVTYPE_BMI088, SPI::CS{GPIO::PortC, GPIO::Pin1}, SPI::DRDY{GPIO::PortE, GPIO::Pin4}),
 	}),
+	/* SPI3 = 外挂光流 PMW3901MB
+	 *
+	 *   SCK=PC10  MISO=PC11  MOSI=PB2(AF7)   CS=PE14
+	 *
+	 * 【为什么 CS 用普通 GPIO 而不是硬件 NSS】
+	 *   PMW3901 是单从机，不需要硬件 NSS；PX4 的 SPI 驱动层用 CS{port,pin}
+	 *   直接操作 GPIO 拉片选，和 BMI088 的两条 CS 同一套机制。
+	 *
+	 * 【PE14 的复用】
+	 *   PE14 网络名 TIM1_CH4，但本板四路 DShot 是 PA8/PE11/PE13/PE14…
+	 *   ⚠ 注意网表里 TIM1_CH4 = PE14 同时是 ★ESC4 DShot 的地方，
+	 *     这里把 PE14 当纯 GPIO 片选用，不再复用为 TIM1 通道。
+	 *     DShot 的通道映射在 timer_config.cpp 里另有安排（见 DShot commit）。
+	 *
+	 * 【没有 DRDY】
+	 *   PMW3901 的 MOTION 脚未接，驱动是 100 Hz 定时轮询（PMW3901_SAMPLE_INTERVAL），
+	 *   不依赖中断，故不声明 DRDY。
+	 *
+	 * probe 判据：读寄存器 0x00（Product_ID）应等于 0x49。
+	 *   读不到先怀疑 SPI 模式（驱动写死 Mode 0，2 MHz），不是焊接。
+	 */
+	initSPIBus(SPI::Bus::SPI3, {
+		initSPIDevice(DRV_FLOW_DEVTYPE_PMW3901, SPI::CS{GPIO::PortE, GPIO::Pin14}),
+	}),
 };
 
 static constexpr bool unused = validateSPIConfig(px4_spi_buses);

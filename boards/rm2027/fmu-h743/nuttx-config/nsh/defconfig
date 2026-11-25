@@ -194,6 +194,19 @@ CONFIG_STM32H7_SAVE_CRASHDUMP=y
 CONFIG_STM32H7_SERIALBRK_BSDCOMPAT=y
 CONFIG_STM32H7_SERIAL_DISABLE_REORDERING=y
 CONFIG_STM32H7_SPI2=y
+# ════════ SPI3 = 外挂光流 PMW3901（不启用 DMA）════════
+#   SCK=PC10  MISO=PC11  MOSI=PB2(AF7)  CS=PE14(GPIO)
+#
+#   ★ 关键：SPI3 用【轮询】，不开 DMA（2026-11-18 实测）
+#     照 SPI1/SPI2 的做法开 CONFIG_STM32H7_SPI3_DMA 时，SPI3 能初始化
+#     （CR1 的 SPE/MSTR 已置、引脚是 ALT），但第一次读寄存器就卡住：
+#       SPI3 SR   = 0x00001802（TXP 有空间、RXP 始终无数据）
+#       SPI3 CFG1 = 0x00000000（数据宽度/模式没写进去 ⇒ 传输没走到配置那一步）
+#     关掉 DMA 走纯轮询后正常。一次只读 12 字节、10ms 一次，
+#     100 Hz × 12 B = 1.2 KB/s，轮询完全够。
+#
+#   ⚠ 不开 CONFIG_STM32H7_SPI3 ⇒ initSPIBus(SPI::Bus::SPI3) 运行时找不到 /dev/spi3
+CONFIG_STM32H7_SPI3=y
 CONFIG_STM32H7_SPI_DMATHRESHOLD=8
 CONFIG_STM32H7_TIM15=y
 CONFIG_STM32H7_TIM1=y

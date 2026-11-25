@@ -44,3 +44,47 @@ bmi088 -G -s -b 2 -R 1 start
 # -R 25 = ROTATION_NONE（本板正装）
 # ⚠ XSHUT=PC13 由 init.c 在 board initialize 时拉高，驱动启动时芯片已就绪
 vl53l0x start -I -b 1 -a 0x29 -R 25
+
+# ── PMW3901（SPI3 光流）──────────────────────────────────────────
+# -s = 内部总线，-b 3 = SPI3，-R 0 = 不旋转
+# probe 判据：读寄存器 0x00 应得 0x49，整个流程靠 SCK ∈ [1,2] MHz
+#
+# ★ 为什么必须连调 4 次（2026-11-22 用 PX4_ERR 逐次打印 SPI3 寄存器定位）
+#
+#   NuttX 的 spi_bus_initialize() 末尾把总线默认频率设成约 400kHz
+#   （stm32_spi.c:2516），而 spi_setfrequency() 改 MBR 的做法是
+#       spi_enable(false) → 写 CFG1.MBR → spi_enable(true)
+#   中间没有等待。H7 要求 SPE 置位后至少一个 SPI 时钟周期配置才生效，
+#   而 _transfer() 紧接着就发 SPI_EXCHANGE。实测三次的寄存器对照：
+#
+#     [#1] 进入 CFG1=0x70070007 (MBR=7 = fPCLK/256 = 375kHz) → chip_id=0x0f
+#          传输后才变成 CFG1=0x50070007 (MBR=5 = fPCLK/64 = 1.5MHz)
+#     [#2] 进入 CFG1=0x50070007 (MBR=5)，距上次 2ms      → chip_id=0xff
+#     [#3] 进入 CFG1=0x50070007 (MBR=5)，距上次 8ms      → chip_id=0x49  ✓
+#
+#   PMW3901 要求 SCK ∈ [1, 2] MHz：375kHz 时它完全不应答，
+#   1.5MHz 但 SPI 刚 enable 未稳时读回 0xff，稳定后才是 0x49。
+#   （BMI088 请求 10MHz、容忍度极高，所以从未暴露此问题。）
+#
+#   ⚠ 为什么重试必须写在这里（每次新进程），而不是驱动内部？
+#     已实测对比：
+#       · 驱动 probe() 内循环 4 次（+5ms 延时）→ 全部失败
+#       · 本脚本连调 4 次（每次 fork 新进程）→ 第 3 次成功
+#     原因：新进程会重新走 SPI::init() 里的 px4_spibus_initialize() 与
+#     SPI_SELECT(dev, false)，这两步对让 SPI 回到确定状态是必要的；
+#     同一进程内的循环复用了已初始化的 _dev，跳过了它们。
+#
+#   ⚠ 加 sleep 无效：失败发生在 SPI 传输内部，与调用的总耗时无关。
+#     实测 1s/2s/3s 阶梯重试全部失败。
+#   ⚠ 不要在 stm32_boardinitialize() 里预热：那个阶段太早，
+#     SPI_EXCHANGE 会阻塞，实测把整个启动流程卡死（串口无输出）。
+#
+#   ⇒ 前三次的失败是预期的，用 2>/dev/null 吞掉报错，第 4 次留给日志。
+# 实测两次 probe 之间需要 ~8ms 的间隔（纯 SPI 传输只有 2ms，不够）
+pmw3901 start -s -b 3 -R 0
+usleep 20000
+pmw3901 start -s -b 3 -R 0
+usleep 20000
+pmw3901 start -s -b 3 -R 0
+usleep 20000
+pmw3901 start -s -b 3 -R 0
