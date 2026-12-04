@@ -7,8 +7,8 @@
 #       因为 set-default 对已赋值的参数不生效（实测踩过）。
 #
 # ── MAVLink 串口 ────────────────────────────────────────────────
-# USART3 = ttyS2 = CH340。NuttX 里 USART3_BAUD 已设 921600，
-# 这里再用 param set 保证 PX4 起来后也是 921600。
+# ★ 2026-12-04：TEL1 改到 U18 = UART7 = ttyS6（新板取消了 U17/USART3）。
+#   NuttX 里 UART7_BAUD 已设 921600，这里再用 param set 保证 PX4 侧一致。
 param set SER_TEL1_BAUD 921600
 
 # ── MAVLink 带宽 ────────────────────────────────────────────────

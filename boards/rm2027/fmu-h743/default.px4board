@@ -17,18 +17,23 @@ CONFIG_BOARD_ARCHITECTURE="cortex-m7"
 CONFIG_BOARD_NO_SDCARD=y
 
 # ════════ 串口分配（本板）════════
-# ttyS 编号规则：NuttX 按 g_uart_devs 数组顺序
-#   [0]USART1 [1]USART2 [2]USART3 [3]UART4 [4]UART5 [5]USART6 [6]UART7 [7]UART8
-# 跳过未启用的，从 0 连续递增。
+# ttyS 编号规则：NuttX 的 g_uart_devs 用【固定索引】指定每个串口
+#   （stm32_serial.c:1481-1506）：
+#     [0]USART1 [1]USART2 [2]USART3 [3]UART4
+#     [4]UART5  [5]USART6 [6]UART7  [7]UART8
+#   索引是写死的，所以 ttyS 编号**不会**因为关掉某个串口而前移。
 #
-# 本配置启用全部 8 个串口，编号连续无空缺：
 #   ttyS0=USART1  ttyS1=USART2  ttyS2=USART3  ttyS3=UART4
 #   ttyS4=UART5   ttyS5=USART6  ttyS6=UART7   ttyS7=UART8
-#
-# ⚠ 关掉任何一个串口，后面所有编号都会前移（这是踩过的坑）。
 
-# TELEM1 = USART3 = ttyS2 -> CH340 -> 921600 8N1
-CONFIG_BOARD_SERIAL_TEL1="/dev/ttyS2"
+# ★ 2026-12-04：TEL1 从 USART3(U17) 改到 UART7(U18)
+#   新板（2026-11-28）去掉了 U17 座，USART3 不再引出。
+#   现在对外可用的遥测座只有 U18，即 UART7 = ttyS6（PE7/PE8）。
+#   下游 rc.serial_port 由本行生成：PRT=101(TELEM1) → /dev/ttyS6。
+# ⚠ U18 是 4 针座（5V/TX/RX/GND），没有 RTS/CTS。而 defconfig 里
+#   CONFIG_UART7_IFLOWCONTROL/OFLOWCONTROL 是开着的（RTS=PE9/CTS=PE10），
+#   这两个脚没引出 → 必须关掉，否则发送会被流控卡住。
+CONFIG_BOARD_SERIAL_TEL1="/dev/ttyS6"
 
 # RC 输入 = UART5 = ttyS4（DBUS / W.BUS）
 # ⚠ 缺这一行 rc_input 不会启动
