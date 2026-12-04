@@ -60,14 +60,15 @@ CONFIG_BMI088_GYROSCOPE_INT3=y
 # 地址 0x29（出厂固定）。长距模式，量程 4 m。
 CONFIG_DRIVERS_DISTANCE_SENSOR_VL53L1X=y
 
-# --- 光流 PMW3901MB（SPI3）--------------------------------------------------
+# --- 光流 PMW3901MB（SPI1，板载 U2）-----------------------------------------
 # 实物 = 紫色小板，丝印 "PMW3901 / Optical Flow Sensor"，9 针排针。
 # 手册 = PixArt PMW3901MB Product Datasheet v1.00（2017-03-20）
 #   关键参数：VDD 1.8~2.1V（Table 3，**不能直吃 3.3V**）、4 线 SPI @2MHz、
 #            工作距离 80 mm~∞、7.4 rad/s（Table 3）、Product_ID(0x00)=0x49（Table 9）
-# 接线 = 板上 5 孔排针：GND · SCK(PC10) · MISO(PC11) · MOSI(PB2) · PD1(CS)
-#        ★ 2026-11-28 新板 CS 从 PE14 改到 PD1（网络名 NCS）；PE14 改作 TIM1_CH4
-# ⚠ 排针没带 3.3V，模块 VIN 要从旁边的 3.3V_H7 焊盘飞线；VRE 是 LDO 输出，别喂 3.3V。
+# 接线（原理图 U2 → MCU 实读）：
+#   U2.17 SCLK→PB3  U2.18 MISO→PA6  U2.16 MOSI→PD7  U2.19 NCS→PD1
+#   ⚠ 之前写 SPI3/PC10/PC11/PB2 是错的，芯片不在 SPI3 上
+# ⚠ 板上 5 孔排针没带 3.3V，模块 VIN 要从旁边的 3.3V_H7 焊盘飞线；VRE 是 LDO 输出，别喂 3.3V。
 CONFIG_DRIVERS_OPTICAL_FLOW_PMW3901=y
 
 CONFIG_DRIVERS_DSHOT=y

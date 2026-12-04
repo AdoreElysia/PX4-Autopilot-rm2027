@@ -23,7 +23,7 @@
 #   bmi088 -A -s -b 2 -R 1 start
 #   bmi088 -G -s -b 2 -R 1 start
 #   vl53l1x start -I -b 1 -a 0x29 -R 25
-#   pmw3901 -s -b 3 -R 0
+#   pmw3901 -s -b 1 -R 0
 
 board_adc start
 
@@ -66,11 +66,13 @@ bmi088 -G -s -b 2 -R 9 start
 #   FIRMWARE__SYSTEM_STATUS bit0 置位（驱动 init 里有等，超时会失败）
 vl53l1x start -I -b 1 -a 0x29 -R 25
 
-# ── PMW3901（SPI3 光流）──────────────────────────────────────────
-# -s = 内部总线，-b 3 = SPI3，-R 0 = 不旋转
+# ── PMW3901（SPI1 光流，板载 U2）────────────────────────────────
+# -s = 内部总线，-b 1 = SPI1，-R 0 = 不旋转
+# ★ 2026-12-04 更正：这颗芯片挂在 SPI1（SCK=PB3 MISO=PA6 MOSI=PD7 CS=PD1），
+#   之前写 -b 3（SPI3）是错的，probe 读不到 0x49 ⇒ sensor_optical_flow 从不发布。
 # probe 判据：读寄存器 0x00 应得 0x49，整个流程靠 SCK ∈ [1,2] MHz
 #
-# ★ 为什么必须连调 4 次（2026-11-22 用 PX4_ERR 逐次打印 SPI3 寄存器定位）
+# ★ 为什么必须连调 4 次（2026-11-22 用 PX4_ERR 逐次打印 SPI 寄存器定位）
 #
 #   NuttX 的 spi_bus_initialize() 末尾把总线默认频率设成约 400kHz
 #   （stm32_spi.c:2516），而 spi_setfrequency() 改 MBR 的做法是
@@ -102,10 +104,10 @@ vl53l1x start -I -b 1 -a 0x29 -R 25
 #
 #   ⇒ 前三次的失败是预期的，用 2>/dev/null 吞掉报错，第 4 次留给日志。
 # 实测两次 probe 之间需要 ~8ms 的间隔（纯 SPI 传输只有 2ms，不够）
-pmw3901 start -s -b 3 -R 0
+pmw3901 start -s -b 1 -R 0
 usleep 20000
-pmw3901 start -s -b 3 -R 0
+pmw3901 start -s -b 1 -R 0
 usleep 20000
-pmw3901 start -s -b 3 -R 0
+pmw3901 start -s -b 1 -R 0
 usleep 20000
-pmw3901 start -s -b 3 -R 0
+pmw3901 start -s -b 1 -R 0

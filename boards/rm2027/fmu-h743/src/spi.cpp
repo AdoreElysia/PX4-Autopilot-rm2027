@@ -73,34 +73,38 @@ constexpr px4_spi_bus_t px4_spi_buses[SPI_BUS_MAX_BUS_ITEMS] = {
 		// 陀螺仪：  CS = PC1 (CSB2)，DRDY = PE4 (INT3)
 		initSPIDevice(DRV_GYR_DEVTYPE_BMI088, SPI::CS{GPIO::PortC, GPIO::Pin1}, SPI::DRDY{GPIO::PortE, GPIO::Pin4}),
 	}),
-	/* SPI3 = 外挂光流 PMW3901MB
+	/* SPI1 = 板载光流 PMW3901MB（U2，焊在板上）
 	 *
-	 *   SCK=PC10  MISO=PC11  MOSI=PB2(AF7)   CS=PD1（2026-11-28 新板）
+	 *   SCK=PB3  MISO=PA6  MOSI=PD7   CS=PD1（网络名 NCS）
+	 *
+	 * ★ 2026-12-04 从 EasyEDA 原理图（ProDoc_FMU_2_2026-11-28，U2 那段）实读。
+	 *   ⚠ 之前这条总线写成 SPI3（PC10/PC11/PB2）是【错的】：
+	 *     这颗芯片物理上挂在 SPI1，所以 probe 读 0x00 永远拿不到 0x49，
+	 *     sensor_optical_flow 从不发布（listener 显示 "never published"）。
+	 *
+	 *   引脚对应（原理图 U2 → MCU）：
+	 *     U2.17 SCLK → SPI1_SCK  → PB3 (pin 89)
+	 *     U2.18 MISO → SPI1_MISO → PA6 (pin 30)
+	 *     U2.16 MOSI → SPI1_MOSI → PD7 (pin 88)
+	 *     U2.19 NCS  → NCS       → PD1 (pin 82)
+	 *     U2.15 MOTION → MOTION  → PB4 (pin 90)
 	 *
 	 * 【为什么 CS 用普通 GPIO 而不是硬件 NSS】
 	 *   PMW3901 是单从机，不需要硬件 NSS；PX4 的 SPI 驱动层用 CS{port,pin}
 	 *   直接操作 GPIO 拉片选，和 BMI088 的两条 CS 同一套机制。
 	 *
-	 * 【CS = PD1（2026-11-28 新板，网络名 NCS）】
+	 * ⚠ CS = PD1 与 board.h 的 GPIO_CAN1_TX（CAN1_TX_3）同脚。
+	 *   本板不用 CAN，不冲突；将来若开 CAN1 必须换脚。
 	 *
-	 *   ⚠ 这是相对上一版硬件的【破坏性变更】：
-	 *       旧板（2026-10-29 原理图）：CS = PE14
-	 *       新板（2026-11-28 原理图）：CS = PD1
-	 *     搞错的话光流完全读不到（probe 拿不到 0x49）。
-	 *
-	 *   ⚠ PE14 在新板上是 TIM1_CH4（ESC4 的备用通道），
-	 *     不再兼任光流片选，两个功能不再冲突。
-	 *
-	 * 【MOTION 直接引到了 PB4】
-	 *   新板把 PMW3901 的 MOTION 脚接到了 PB4（旧板未接）。
-	 *   但驱动当前仍是 100 Hz 定时轮询（PMW3901_SAMPLE_INTERVAL），
-	 *   不依赖中断，所以这里仍然不声明 DRDY。
-	 *   将来若要改成中断驱动，加上 SPI::DRDY{GPIO::PortB, GPIO::Pin4} 即可。
+	 * 【MOTION（数据就绪）接在 PB4】
+	 *   驱动当前是 100 Hz 定时轮询（PMW3901_SAMPLE_INTERVAL），不依赖中断，
+	 *   所以这里不声明 DRDY。将来若要改成中断驱动，
+	 *   加上 SPI::DRDY{GPIO::PortB, GPIO::Pin4} 即可。
 	 *
 	 * probe 判据：读寄存器 0x00（Product_ID）应等于 0x49。
 	 *   读不到先怀疑 SPI 模式（驱动写死 Mode 0，2 MHz），不是焊接。
 	 */
-	initSPIBus(SPI::Bus::SPI3, {
+	initSPIBus(SPI::Bus::SPI1, {
 		initSPIDevice(DRV_FLOW_DEVTYPE_PMW3901, SPI::CS{GPIO::PortD, GPIO::Pin1}),
 	}),
 };

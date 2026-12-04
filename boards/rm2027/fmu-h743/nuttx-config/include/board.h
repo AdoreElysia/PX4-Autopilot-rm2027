@@ -421,14 +421,25 @@
 
 #define ADJ_SLEW_RATE(p) (((p) & ~GPIO_SPEED_MASK) | (GPIO_SPEED_2MHz))
 
-#define GPIO_SPI1_MISO   GPIO_SPI1_MISO_1               /* PA6  */
-#define GPIO_SPI1_MOSI   GPIO_SPI1_MOSI_3               /* PD7  */
-/* ⚠ 宏是 GPIO_SPI1_SCK_1 = **PA5**（不是 PB3）。
- *   PB3 对应的是 GPIO_SPI1_SCK_2，见 stm32h7x3xx_pinmap.h:1111-1112。
- *   本板 SPI1 当前没有挂任何器件（spi.cpp 只初始化了 SPI2/SPI3），
- *   这个宏是否真的对，要等拿到原理图确认 SPI1 到底用哪个脚。
- *   TODO: 若新板确实改用 PB3，这里必须同时改成 GPIO_SPI1_SCK_2。 */
-#define GPIO_SPI1_SCK    ADJ_SLEW_RATE(GPIO_SPI1_SCK_1) /* PA5 */
+/* ★ SPI1 = 板载光流 PMW3901MB（U2，焊在板上）
+ *   2026-12-04 从 EasyEDA 原理图（ProDoc_FMU_2_2026-11-28，U2 那段）实读：
+ *
+ *     U2.17 SCLK → 网络 SPI1_SCK  → MCU PB3 (pin 89)
+ *     U2.18 MISO → 网络 SPI1_MISO → MCU PA6 (pin 30)
+ *     U2.16 MOSI → 网络 SPI1_MOSI → MCU PD7 (pin 88)
+ *     U2.19 NCS  → 网络 NCS       → MCU PD1 (pin 82)  ← 片选
+ *     U2.15 MOTION → 网络 MOTION  → MCU PB4 (pin 90)
+ *
+ *   ⚠ SCK 是 **PB3**，对应 GPIO_SPI1_SCK_2（_1 是 PA5）。
+ *     早先写 GPIO_SPI1_SCK_1/PA5 是照抄模板 matek，本板不是这个脚。
+ *   ⚠ NCS 落在 PD1，与 board.h 的 GPIO_CAN1_TX（CAN1_TX_3）同脚。
+ *     本板不使用 CAN，所以不冲突；但若将来要开 CAN1，必须换脚。
+ *   ⚠ 光流之前在 SPI3（PC10/PC11/PB2）是错的 —— 那颗芯片根本不在 SPI3 上，
+ *     probe 永远读不到 0x49，导致 sensor_optical_flow 从不发布。
+ */
+#define GPIO_SPI1_MISO   GPIO_SPI1_MISO_1               /* PA6 ← U2.18 */
+#define GPIO_SPI1_MOSI   GPIO_SPI1_MOSI_3               /* PD7 ← U2.16 */
+#define GPIO_SPI1_SCK    ADJ_SLEW_RATE(GPIO_SPI1_SCK_2) /* PB3 ← U2.17 */
 
 /* ★ 本板 SPI2 = Bosch BMI088（主 IMU）
  *   模板 matek 用的是 PB13/PB14/PB15，本板是 PD3/PC2/PC3。

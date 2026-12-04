@@ -193,20 +193,22 @@ CONFIG_STM32H7_RTC_MAGIC_REG=1
 CONFIG_STM32H7_SAVE_CRASHDUMP=y
 CONFIG_STM32H7_SERIALBRK_BSDCOMPAT=y
 CONFIG_STM32H7_SERIAL_DISABLE_REORDERING=y
+# ════════ SPI1 = 板载光流 PMW3901MB（U2）════════
+#   SCK=PB3  MISO=PA6  MOSI=PD7  CS=PD1(GPIO)，2026-11-28 新板
+#
+#   ★ 2026-12-04 更正：这颗芯片挂在 SPI1，不是 SPI3。
+#     此前按 SPI3（PC10/PC11/PB2）配置，probe 读不到 0x49，
+#     sensor_optical_flow 从不发布。依据 EasyEDA 原理图 U2 那段。
+#
+#   ★ SPI1 用【轮询】，不开 DMA（沿用 SPI3 时代的实测结论）
+#     开 CONFIG_STM32H7_SPI1_DMA 时 SPI 能初始化（SPE/MSTR 已置、引脚是 ALT），
+#     但第一次读寄存器就卡住：SR=0x00001802（TXP 有空间、RXP 无数据）、
+#     CFG1=0x00000000（数据宽度/模式没写进去）。
+#     关掉 DMA 走纯轮询正常。100 Hz × 12 B = 1.2 KB/s，轮询完全够。
+#
+#   ⚠ 不开 CONFIG_STM32H7_SPI1 ⇒ initSPIBus(SPI::Bus::SPI1) 运行时找不到 /dev/spi1
+CONFIG_STM32H7_SPI1=y
 CONFIG_STM32H7_SPI2=y
-# ════════ SPI3 = 外挂光流 PMW3901（不启用 DMA）════════
-#   SCK=PC10  MISO=PC11  MOSI=PB2(AF7)  CS=PD1(GPIO)，2026-11-28 新板
-#
-#   ★ 关键：SPI3 用【轮询】，不开 DMA（2026-11-18 实测）
-#     照 SPI1/SPI2 的做法开 CONFIG_STM32H7_SPI3_DMA 时，SPI3 能初始化
-#     （CR1 的 SPE/MSTR 已置、引脚是 ALT），但第一次读寄存器就卡住：
-#       SPI3 SR   = 0x00001802（TXP 有空间、RXP 始终无数据）
-#       SPI3 CFG1 = 0x00000000（数据宽度/模式没写进去 ⇒ 传输没走到配置那一步）
-#     关掉 DMA 走纯轮询后正常。一次只读 12 字节、10ms 一次，
-#     100 Hz × 12 B = 1.2 KB/s，轮询完全够。
-#
-#   ⚠ 不开 CONFIG_STM32H7_SPI3 ⇒ initSPIBus(SPI::Bus::SPI3) 运行时找不到 /dev/spi3
-CONFIG_STM32H7_SPI3=y
 CONFIG_STM32H7_SPI_DMATHRESHOLD=8
 CONFIG_STM32H7_TIM15=y
 CONFIG_STM32H7_TIM1=y
