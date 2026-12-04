@@ -32,10 +32,26 @@ board_adc start
 # -b 2 = SPI2（本板：SCK=PD3 MISO=PC2 MOSI=PC3）
 #        accel CS=PC0(CSB1) DRDY=PE3(INT1)
 #        gyro  CS=PC1(CSB2) DRDY=PE4(INT3)
-# -R 1 = ROTATION_YAW_45（只绕 Z 顺时针 45°，俯视）
-#        由安装方向决定；换安装方向必须重跑六面标定。
-bmi088 -A -s -b 2 -R 1 start
-bmi088 -G -s -b 2 -R 1 start
+#
+# ★ -R 9 = ROTATION_ROLL_180_YAW_45  (roll=180°, pitch=0°, yaw=45°)
+#
+#   怎么来的（2026-12-04，不靠试凑）：
+#     · 实物实测（-R 1 时的输出）：物理「上」→+Z、「右」→+X、「前」→+Y
+#     · PX4 机体要求 FRD：「前」→+X、「右」→+Y、「上」→-Z
+#     ⇒ 需要的变换 = 交换 X/Y + 翻转 Z
+#     ⇒ 在 rotation.h 的 rot_lookup 40 项里精确匹配到 -R 9，误差 ~1e-16
+#     · PCB 佐证：EasyEDA 里 U9(BMI088) 是 layer=2（底面）、rot=180°，
+#       正好对应 ROLL_180 那一半，45° 来自实测
+#
+#   ⚠ 上一版写的 -R 1 = YAW_45 是错的：它只做 45° 偏航，
+#     侧放时重力会被拆成 (6.94, 6.94, 0)，两轴都超过 5.0 m/s² 阈值，
+#     导致六面标定里五个面报 "ERROR: invalid orientation"
+#     （只有 down/up 能过，因为绕 Z 旋转不影响 Z 分量）。
+#
+#   ⚠ 旧板（br/xien-1107-rot4）用的是 -R 14，那是「板子倒装」的补偿，
+#     新板贴装不同，不要沿用。
+bmi088 -A -s -b 2 -R 9 start
+bmi088 -G -s -b 2 -R 9 start
 
 # ── VL53L1X（I2C1 板载测距，4 m 长距）────────────────────────────
 # ★ 原理图符号标 VL53L3CXV0DH/1，实物焊的是 VL53L1X（pin to pin）。
