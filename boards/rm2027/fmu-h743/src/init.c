@@ -135,13 +135,15 @@ __EXPORT void stm32_boardinitialize(void)
 	/* 本板无 USB：usb 初始化已移除 */
 
 
-	/* 释放板载 VL53L0CX 的 XSHUT（PC13）
+	/* 释放板载测距（U3，实物 VL53L1X）的 XSHUT（PC13）
 	 *
 	 *   PC13 上电后是 ANALOG + IDR=0，XSHUT 低电平，VL53 一直处于 RESET。
-	 *   原理图 R17 的 10k 上拉未起作用（实测）。
+	 *   原理图 R17 的 10K 上拉未起作用（旧板实测）。
 	 *   ⇒ 不拉高它，I2C 能 ACK 但寄存器全部不响应。
 	 *
-	 *   DS11555 §4.1：XSHUT 拉高后 >= 1 ms 才能访问 I2C，这里留 10 ms。
+	 *   L1X 数据手册：XSHUT 拉高后 >= 1 ms 才能访问 I2C，这里留 10 ms。
+	 *   ⚠ 驱动侧还要等固件启动位（FIRMWARE__SYSTEM_STATUS bit0），
+	 *     见 vl53l1x.cpp 的 init 流程；XSHUT 跳变本身不等于芯片可用。
 	 */
 	px4_arch_configgpio(GPIO_VL53_XSHUT);
 	up_mdelay(10);

@@ -43,10 +43,14 @@ CONFIG_DRIVERS_IMU_BOSCH_BMI088=y
 CONFIG_BMI088_ACCELEROMETER_INT1=y
 CONFIG_BMI088_GYROSCOPE_INT3=y
 
-# --- 板载激光测距 VL53L0CXV0DH/1（I2C1）-----------------------------------
-# SCL=PB6 / SDA=PB7，板载 4.7k 上拉。XSHUT=PC13 由 init.c 拉高释放复位。
-# 地址 0x29（出厂固定）。用 PX4 上游的 vl53l0x 驱动（硬件 I2C）。
-CONFIG_DRIVERS_DISTANCE_SENSOR_VL53L0X=y
+# --- 板载激光测距 VL53L1X（I2C1）--------------------------------------------
+# ★ 原理图符号标的是 VL53L3CXV0DH/1，实物焊的是 **VL53L1X**（pin to pin 兼容，
+#   所以原理图没改）。软件必须按 L1X 走：16 位寄存器地址 + 大端，用上游
+#   vl53l1x 驱动；L0X 是 8 位地址，两者不能共用驱动。
+# 电气（原理图实读）：SCL=PB6 / SDA=PB7，各自 4.7K 上拉到 3.3V_H7；
+#   XSHUT=PC13 由 init.c 拉高；GPIO1=PB5（中断脚，驱动不用）。
+# 地址 0x29（出厂固定）。长距模式，量程 4 m。
+CONFIG_DRIVERS_DISTANCE_SENSOR_VL53L1X=y
 
 # --- 光流 PMW3901MB（SPI3）--------------------------------------------------
 # 实物 = 紫色小板，丝印 "PMW3901 / Optical Flow Sensor"，9 针排针。

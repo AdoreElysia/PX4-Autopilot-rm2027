@@ -22,7 +22,7 @@
 # 每个传感器在它自己的 commit 里加启动行，例如：
 #   bmi088 -A -s -b 2 -R 1 start
 #   bmi088 -G -s -b 2 -R 1 start
-#   vl53l0x start -I -b 1 -a 0x29 -R 25
+#   vl53l1x start -I -b 1 -a 0x29 -R 25
 #   pmw3901 -s -b 3 -R 0
 
 board_adc start
@@ -37,13 +37,18 @@ board_adc start
 bmi088 -A -s -b 2 -R 1 start
 bmi088 -G -s -b 2 -R 1 start
 
-# ── VL53L0X（I2C1 板载测距）─────────────────────────────────────
+# ── VL53L1X（I2C1 板载测距，4 m 长距）────────────────────────────
+# ★ 原理图符号标 VL53L3CXV0DH/1，实物焊的是 VL53L1X（pin to pin）。
+#   软件按 L1X 走：它是 16 位寄存器地址，和 L0X 的 8 位协议不兼容。
 # -I = 内部 I2C 总线（不是 -X 外部）
 # -b 1 = I2C1
 # -a 0x29 = 出厂固定地址
-# -R 25 = ROTATION_NONE（本板正装）
-# ⚠ XSHUT=PC13 由 init.c 在 board initialize 时拉高，驱动启动时芯片已就绪
-vl53l0x start -I -b 1 -a 0x29 -R 25
+# -R 25 = ROTATION_PITCH_270 = 朝下（DistanceSensor.msg:40）
+# ⚠ XSHUT=PC13 由 init.c 在 board initialize 时拉高
+# ⚠ 驱动内部固定用长距模式（vl53l1x.cpp:162），量程 4 m
+# ⚠ 首次上电若寄存器全读 0x00：先确认 XSHUT 是否真被拉高，并等
+#   FIRMWARE__SYSTEM_STATUS bit0 置位（驱动 init 里有等，超时会失败）
+vl53l1x start -I -b 1 -a 0x29 -R 25
 
 # ── PMW3901（SPI3 光流）──────────────────────────────────────────
 # -s = 内部总线，-b 3 = SPI3，-R 0 = 不旋转

@@ -456,11 +456,20 @@
  * ⚠ 驱动当前是 100Hz 轮询，不依赖此中断；若将来要改成中断驱动会用到。 */
 #define GPIO_FLOW_MOTION        /* PB4 */  (GPIO_INPUT|GPIO_PULLDOWN|GPIO_PORTB|GPIO_PIN4)
 
-/* VL53L0X 控制脚：PB5（新原理图网络名 GPIO_VL）
- * ⚠ 待确认：这可能是 XSHUT，也可能是别的使能脚。
- *   旧板 XSHUT 在 PC13，新板 PC13 仍叫 XSHUT，但 PB5 另有 GPIO_VL。
- *   TODO: 拿到原理图后确认 PB5 的真实作用。 */
-#define GPIO_VL_CTRL            /* PB5 */  (GPIO_OUTPUT|GPIO_PUSHPULL|GPIO_SPEED_2MHz|GPIO_OUTPUT_SET|GPIO_PORTB|GPIO_PIN5)
+/* 板载测距的 GPIO1 中断脚：PB5（原理图网络名 GPIO_VL）
+ *
+ * ★ 2026-12-04 按 EasyEDA 原理图（U3 那段）核实：
+ *     U3.7 = GPIO1 → 网络 GPIO_VL → R18 10K 上拉到 3.3V_H7
+ *
+ *   GPIO1 是**传感器自己输出的中断/数据就绪信号**，不是使能脚。
+ *   所以这里必须配成输入：若按推挽输出驱动高电平，传感器拉低中断时
+ *   是两边推挽对顶，有烧脚风险。
+ *
+ *   上游 vl53l1x 驱动不接中断（它轮询寄存器判断数据就绪），
+ *   本定义目前只给「以后改成中断驱动」留位，别处不要配置它。
+ *
+ *   ⚠ XSHUT 是另一个脚：PC13，见 board_config.h 的 GPIO_VL53_XSHUT。 */
+#define GPIO_VL_IRQ             /* PB5 */  (GPIO_INPUT|GPIO_PULLUP|GPIO_PORTB|GPIO_PIN5)
 
 /* TIM16_CH1：PB8
  * ⚠ 待确认用途（可能是蜂鸣器或 LED PWM）。 */

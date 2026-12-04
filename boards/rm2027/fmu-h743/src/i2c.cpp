@@ -34,17 +34,27 @@
 #include <px4_arch/i2c_hw_description.h>
 
 constexpr px4_i2c_bus_t px4_i2c_buses[I2C_BUS_MAX_BUS_ITEMS] = {
-	/* I2C1 = 板载激光测距 VL53L0CXV0DH/1（U3，焊死，非外挂模块）
+	/* I2C1 = 板载激光测距（U3，焊死，非外挂模块）
 	 *
-	 *   SCL   = PB6  (网络 IIC1_SCL，R16 4.7k 上拉到 3.3V_H7)
-	 *   SDA   = PB7  (网络 IIC1_SDA，R3  4.7k 上拉到 3.3V_H7)
+	 *   SCL   = PB6  (网络 IIC1_SCL)
+	 *   SDA   = PB7  (网络 IIC1_SDA)
 	 *   XSHUT = PC13 (见 board_config.h 的 GPIO_VL53_XSHUT，init.c 拉高释放复位)
-	 *   GPIO1 = PB5  (R18 10k 下拉，中断脚，本驱动不用)
+	 *   GPIO1 = PB5  (网络 GPIO_VL，中断脚，上游驱动不用)
 	 *   供电  = 3.3V_H7，不是 5V
 	 *
+	 * ★ 器件型号（2026-12-04 按原理图核实）
+	 *   原理图符号标的是 VL53L3CXV0DH/1，实物焊的是 **VL53L1X**
+	 *   （两者 pin to pin 兼容，所以原理图没改）。软件必须按 L1X 编：
+	 *   L1X 用 16 位寄存器地址，L0X 用 8 位，L3CX 的 API 又与 L1X 不同。
+	 *   识别依据：MODEL_ID(0x010F) 读回 0xEA = L1X（L0X 是 0xEE）。
+	 *
+	 * ★ 上拉（原理图实读）
+	 *   IIC1_SCL 经 R16 4.7K、IIC1_SDA 经 R3 4.7K 上拉到 3.3V_H7。
+	 *   XSHUT 经 R17 10K 上拉、GPIO1 经 R18 10K 上拉。
+	 *
 	 * ⚠ 改为 Internal：板载器件，不是外部座。
-	 * ⚠ XSHUT 必须软件拉高：PC13 上电是 ANALOG + IDR=0，R17 的 10k 上拉没起作用。
-	 *   不拉高 ⇒ i2cdetect 能 ACK 但寄存器全不响应。见 init.c。 */
+	 * ⚠ XSHUT 仍要软件拉高：PC13 上电是 ANALOG + IDR=0，
+	 *   R17 的 10K 上拉不足以让芯片先启动（旧板实测）。见 init.c。 */
 	initI2CBusInternal(1),
 
 	/* I2C2 = 板载气压计 SPA06（地址 0x77，不是驱动默认的 0x76）
