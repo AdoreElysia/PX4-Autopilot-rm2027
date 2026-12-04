@@ -148,6 +148,18 @@ __EXPORT void stm32_boardinitialize(void)
 	px4_arch_configgpio(GPIO_VL53_XSHUT);
 	up_mdelay(10);
 
+	/* 释放板载光流 PMW3901MB 的 NRESET（PB1）
+	 *
+	 *   裸芯片、无外部上拉，PB1 上电浮空 ⇒ 芯片一直处于复位态，
+	 *   表现为 Product_ID 读得到 0x49 但 Power_Up_Reset(0x3A) 恒为 0x00、
+	 *   Shutter 恒为 0、Motion/Delta 全 0。详见 board_config.h 的说明。
+	 *
+	 *   ⚠ 数据手册要求 NRESET 释放后 >= 5ms 才能访问 SPI，这里留 10ms。
+	 *   ⚠ 必须在 SPI 驱动 probe 之前执行（本函数早于 rc.board_sensors）。
+	 */
+	px4_arch_configgpio(GPIO_FLOW_NRESET);
+	up_mdelay(10);
+
 }
 
 /****************************************************************************

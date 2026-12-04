@@ -184,6 +184,35 @@
  */
 #define GPIO_VL53_XSHUT (GPIO_OUTPUT|GPIO_PUSHPULL|GPIO_SPEED_2MHz|GPIO_OUTPUT_SET|GPIO_PORTC|GPIO_PIN13)
 
+/* 板载光流 PMW3901MB 的 NRESET（PB1）—— 必须由软件主动拉高
+ *
+ * ★ 2026-12-04 排查结论：这是新板光流完全没数据（quality=0、delta=(0,0)）的根因。
+ *
+ *   硬件事实（网表 ProDoc_FMU_2_2026-11-28 反查）：
+ *     U2.7 (NRESET) -> U1.35 (PB1，MCU 的 GPIO)
+ *     ⚠ 这条线上【没有任何外部上拉电阻】，只有 MCU 自己。
+ *
+ *   问题：PMW3901 的 NRESET 是【低有效】。PB1 上电默认是模拟输入/浮空，
+ *         悬空电平被芯片内部下拉拉低 ⇒ 光流芯片【一直处于复位态】。
+ *
+ *   实测症状（全部吻合"芯片在复位"）：
+ *     Product_ID  (0x00) = 0x49   ✅ 复位态下 ID 寄存器仍可读（这掩盖了问题）
+ *     Power_Up_Reset (0x3A) = 0x00  ❌ 正常应 0x5A，写不进去
+ *     Shutter (0x0D/0E) = 0x0000    ❌ 快门为 0 = 从未曝光
+ *     RawData_Sum (0x0A) = 0xFF     ❌ 像素阵列无输出
+ *     Observation (0x1F/20) = 0     ❌ 无观测数据
+ *     delta=(0,0) qual=0            ❌ 无运动数据
+ *
+ *   ⚠ 为什么旧板没这问题：旧板用的是【带 LDO 的成品模块】，
+ *     模块内部 NRESET 自带 10K 上拉；新板是【裸芯片直接贴】，
+ *     NRESET 只连到 MCU，没有上拉。
+ *     所以这是硬件设计差异，必须由软件补上拉。
+ *
+ *   修法：配成输出并置高，见 init.c 的 stm32_boardinitialize()。
+ *   ⚠ PMW3901 数据手册要求：NRESET 释放后需 >= 5ms 才能访问 SPI，这里留 10ms。
+ */
+#define GPIO_FLOW_NRESET (GPIO_OUTPUT|GPIO_PUSHPULL|GPIO_SPEED_2MHz|GPIO_OUTPUT_SET|GPIO_PORTB|GPIO_PIN1)
+
 /* High-resolution timer */
 #define HRT_TIMER               2  /* use timer8 for the HRT */
 #define HRT_TIMER_CHANNEL       1  /* use capture/compare channel 3 */
