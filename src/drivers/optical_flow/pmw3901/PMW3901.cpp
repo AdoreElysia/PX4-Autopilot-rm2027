@@ -404,4 +404,129 @@ PMW3901::print_status()
 	I2CSPIDriverBase::print_status();
 	perf_print_counter(_sample_perf);
 	perf_print_counter(_comms_errors);
+
+	/* ★ 2026-12-04：status 里附带寄存器 dump。
+	 * 排查 quality=0 时这是唯一能看到芯片内部状态的途径
+	 * （sensor_optical_flow 话题只暴露驱动加工后的结果）。
+	 * 判读方式见 dumpRegisters() 的注释。
+	 * ⚠ 注意这是阻塞式读取（15 个寄存器 + 8 次运动读，约 0.5 s），
+	 *   只用于调试，不要放进周期路径。 */
+	dumpRegisters();
+}
+
+/*
+ * ★ 诊断（2026-12-04）：
+ * quality=0 且 pixel_flow=[0,0] 时，光看 sensor_optical_flow 话题分不清是
+ *   (a) 芯片没在测量（初始化没生效 / 芯片被复位）
+ *   (b) 芯片在测量但视野里没有可跟踪的纹理（SQUAL=0）
+ *   (c) 有数据但驱动读错了寄存器
+ * 直接读芯片内部的几个关键寄存器就能区分：
+ *
+ *   0x00 Product_ID      应为 0x49 —— 通信与芯片身份
+ *   0x02/0x03 Motion      运动像素低/高字节
+ *   0x04/0x05 Delta_X     相对位移
+ *   0x06/0x07 Delta_Y     相对位移
+ *   0x07 SQUAL            表面质量（0 = 看不到纹理）
+ *   0x0A RawData_Sum      原始数据求和 —— 完全无光时为 0
+ *   0x0B RawData_Max      原始数据最大值
+ *   0x0C RawData_Min      原始数据最小值
+ *   0x0D Shutter_Upper    快门（曝光）上限 —— 全黑时会顶到最大值
+ *   0x0E Shutter_Lower    快门下界
+ *   0x1F/0x20 Observation 观测窗口（应为非 0）
+ *   0x3A Power_Up_Reset   读回应为 0x5A 说明上次复位成功
+ *
+ * 判读：
+ *   · 0x00 读不到 0x49       → 通信/片选问题
+ *   · RawData_Sum 全 0        → 完全没有光（镜头被挡 / 没供电到位 / 镜头盖没撕）
+ *   · Shutter 顶到 0x1FFF     → 曝光到极限仍然太暗
+ *   · SQUAL=0 但 RawData 正常 → 表面无纹理，属于物理条件
+ *   · 0x1F/0x20 为 0          → 芯片没真正开始测量（初始化失败）
+ */
+int
+PMW3901::dumpRegisters()
+{
+	static constexpr struct {
+		uint8_t reg;
+		const char *name;
+	} regs[] = {
+		{0x00, "Product_ID     (expect 0x49)"},
+		{0x02, "Motion         (lo)"},
+		{0x03, "Motion         (hi)"},
+		{0x04, "Delta_X        (lo)"},
+		{0x05, "Delta_X        (hi)"},
+		{0x06, "Delta_Y        (lo)"},
+		{0x07, "Delta_Y_SQUAL  (hi / surface quality)"},
+		{0x0A, "RawData_Sum"},
+		{0x0B, "RawData_Max"},
+		{0x0C, "RawData_Min"},
+		{0x0D, "Shutter_Upper"},
+		{0x0E, "Shutter_Lower"},
+		{0x1F, "Observation    (lo, expect non-zero)"},
+		{0x20, "Observation    (hi, expect non-zero)"},
+		{0x3A, "Power_Up_Reset (expect 0x5A)"},
+	};
+
+	PX4_INFO("=== PMW3901 register dump (SPI bus) ===");
+
+	for (const auto &r : regs) {
+		uint8_t v = 0;
+		const int ret = readRegister(r.reg, &v, 1);
+
+		if (ret != OK) {
+			PX4_ERR("  0x%02X %-40s read failed (%d)", r.reg, r.name, ret);
+
+		} else {
+			PX4_INFO("  0x%02X %-40s = 0x%02X (%u)", r.reg, r.name, v, v);
+		}
+	}
+
+	/* 连续读 8 次 0x02..0x07（一次 12 字节传输，和驱动正常读法一致），
+	 * 看数据是不是一直不动。若 dump 时手在移动板子而这里没变化，
+	 * 说明芯片确实没有更新运动数据。 */
+	PX4_INFO("--- readMotionCount x8 (move the board during this) ---");
+
+	for (int i = 0; i < 8; i++) {
+		int16_t dx = 0;
+		int16_t dy = 0;
+		uint8_t q = 0;
+		const int ret = readMotionCount(dx, dy, q);
+
+		if (ret == OK) {
+			PX4_INFO("  #%d  delta=(%d, %d)  qual=%u", i, (int)dx, (int)dy, (unsigned)q);
+
+		} else {
+			PX4_ERR("  #%d  readMotionCount failed (%d)", i, ret);
+		}
+
+		px4_usleep(50000);
+	}
+
+	PX4_INFO("=== end dump ===");
+	return PX4_OK;
+}
+
+/* 重新跑一遍初始化序列。
+ * 用途：PMW3901 如果被意外复位（电源抖动 / SPI 时序毛刺），
+ *      寄存器会回到默认值，表现就是 quality 一直是 0。
+ *      手动重跑 sensorInit() 可以把配置灌回去，不用重启飞控。 */
+int
+PMW3901::reinit()
+{
+	PX4_INFO("re-running sensorInit()...");
+	const int ret = sensorInit();
+
+	if (ret == PX4_OK) {
+		PX4_INFO("sensorInit() done");
+		_previous_collect_timestamp = hrt_absolute_time();
+		_flow_dt_sum_usec = 0;
+		_flow_sum_x = 0;
+		_flow_sum_y = 0;
+		_flow_sample_counter = 0;
+		_flow_quality_sum = 0;
+
+	} else {
+		PX4_ERR("sensorInit() returned %d", ret);
+	}
+
+	return ret;
 }

@@ -117,4 +117,17 @@ private:
 
 	int sensorInit();
 	int readMotionCount(int16_t &deltaX, int16_t &deltaY, uint8_t &qual);
+
+public:
+	/* ★ 诊断用（2026-12-04）：排查 quality=0 / pixel_flow=0 时，
+	 * 需要看芯片内部寄存器的真实值，而原 print_status() 只有 perf 计数，
+	 * sensor_optical_flow 话题也只暴露驱动加工后的结果。
+	 *
+	 * dumpRegisters() 已挂到 print_status()，即 `pmw3901 status` 末尾会打印。
+	 * reinit() 供手动重灌初始化配置用（当前没有对外命令，留作扩展点）。
+	 *
+	 * ⚠ dumpRegisters() 是阻塞的（15 个寄存器 + 8 次运动读，约 0.5 s），
+	 *   只用于调试，不要放进周期路径。定位完问题后应改为编译开关。 */
+	int dumpRegisters();
+	int reinit();
 };
