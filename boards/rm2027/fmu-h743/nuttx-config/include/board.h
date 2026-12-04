@@ -421,9 +421,9 @@
 
 #define ADJ_SLEW_RATE(p) (((p) & ~GPIO_SPEED_MASK) | (GPIO_SPEED_2MHz))
 
-#define GPIO_SPI1_MISO   GPIO_SPI1_MISO_1               /* PA6  */
-#define GPIO_SPI1_MOSI   GPIO_SPI1_MOSI_3               /* PD7  */
-#define GPIO_SPI1_SCK    ADJ_SLEW_RATE(GPIO_SPI1_SCK_1) /* PA5  */
+#define GPIO_SPI1_MISO   GPIO_SPI1_MISO_1               /* PA6  ← 一致 */
+#define GPIO_SPI1_MOSI   GPIO_SPI1_MOSI_3               /* PD7  ← 一致 */
+#define GPIO_SPI1_SCK    ADJ_SLEW_RATE(GPIO_SPI1_SCK_1) /* PB3  ← 新原理图；GPIO_SPI1_SCK_1 即 PB3 */
 
 /* ★ 本板 SPI2 = Bosch BMI088（主 IMU）
  *   模板 matek 用的是 PB13/PB14/PB15，本板是 PD3/PC2/PC3。
@@ -443,6 +443,28 @@
 #define GPIO_SPI3_MISO   GPIO_SPI3_MISO_2               /* PC11 ← 本板 */
 #define GPIO_SPI3_MOSI   GPIO_SPI3_MOSI_3               /* PB2  ← 本板(AF7) */
 #define GPIO_SPI3_SCK    ADJ_SLEW_RATE(GPIO_SPI3_SCK_2) /* PC10 ← 本板 */
+
+/* ★ 2026-11-28 新板新增/变更的 GPIO
+ *   来源：ProDoc_FMU_2_2026-11-28.epro2（PCB 网表）
+ *
+ *   ⚠ 注意：新板的光流 CS 从 PE14 改到了 PD1（网络名 NCS），
+ *     这个改动在 src/spi.cpp 的 initSPIDevice 里体现（CS 用 GPIO::PortD/Pin1）。
+ *     PE14 在新板上是 TIM1_CH4（ESC 备用通道）。
+ */
+
+/* 光流 PMW3901 的 MOTION（数据就绪）中断脚：PB4
+ * ⚠ 驱动当前是 100Hz 轮询，不依赖此中断；若将来要改成中断驱动会用到。 */
+#define GPIO_FLOW_MOTION        /* PB4 */  (GPIO_INPUT|GPIO_PULLDOWN|GPIO_PORTB|GPIO_PIN4)
+
+/* VL53L0X 控制脚：PB5（新原理图网络名 GPIO_VL）
+ * ⚠ 待确认：这可能是 XSHUT，也可能是别的使能脚。
+ *   旧板 XSHUT 在 PC13，新板 PC13 仍叫 XSHUT，但 PB5 另有 GPIO_VL。
+ *   TODO: 拿到原理图后确认 PB5 的真实作用。 */
+#define GPIO_VL_CTRL            /* PB5 */  (GPIO_OUTPUT|GPIO_PUSHPULL|GPIO_SPEED_2MHz|GPIO_OUTPUT_SET|GPIO_PORTB|GPIO_PIN5)
+
+/* TIM16_CH1：PB8
+ * ⚠ 待确认用途（可能是蜂鸣器或 LED PWM）。 */
+
 
 #define GPIO_SPI4_MISO   GPIO_SPI4_MISO_1               /* PE13 */
 #define GPIO_SPI4_MOSI   GPIO_SPI4_MOSI_1               /* PE14 */

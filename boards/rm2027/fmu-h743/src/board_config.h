@@ -109,7 +109,7 @@
  *     两者必须描述同一组物理引脚，否则读到的通道会错位。
  */
 #define PX4_ADC_GPIO  \
-	/* PC1  */  GPIO_ADC123_INP11, \
+	/* PC5  */  GPIO_ADC12_INP8, \
 	/* PC4  */  GPIO_ADC12_INP4
 
 /* Define Channel numbers must match above GPIO pin IN(n)*/
@@ -124,7 +124,7 @@
  *     ADC_CHANNELS 必须包含它，否则 PX4 的 ADC 驱动会因通道数不匹配报错。
  */
 #define ADC_BATTERY_VOLTAGE_CHANNEL     ADC1_CH(4)    /* PC4，VIN 分压 47K/4.7K */
-#define ADC_BATTERY_CURRENT_CHANNEL     ADC1_CH(11)   /* PC1 占位，无电流检测 */
+#define ADC_BATTERY_CURRENT_CHANNEL     ADC1_CH(8)    /* PC5 = ADC2_IN8，2026-11-28 新板 */
 
 /* VREF+ 没有外接 3.3V，只挂了 C31，设计意图是使用 STM32H7 内部 VREFBUF。
  * 在 board_app_initialize() 里使能 VREFBUF，输出 2.5V（VSCALE=000）。

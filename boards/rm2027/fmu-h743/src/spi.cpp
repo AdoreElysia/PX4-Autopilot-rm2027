@@ -66,6 +66,9 @@ constexpr px4_spi_bus_t px4_spi_buses[SPI_BUS_MAX_BUS_ITEMS] = {
 		// 驱动按 devtype 分支（BMI088.cpp:43/46）。
 		//
 		// 加速度计：CS = PC0 (CSB1)，DRDY = PE3 (INT1)
+		// ⚠ 2026-11-28 新板额外引出了 INT2(PE2) 和 INT4(PE5)，
+		//   但驱动只用一根 DRDY 就够（INT1 给 accel、INT3 给 gyro），
+		//   多出来的两根先不声明，将来要做双中断/FIFO 水印时再加。
 		initSPIDevice(DRV_ACC_DEVTYPE_BMI088, SPI::CS{GPIO::PortC, GPIO::Pin0}, SPI::DRDY{GPIO::PortE, GPIO::Pin3}),
 		// 陀螺仪：  CS = PC1 (CSB2)，DRDY = PE4 (INT3)
 		initSPIDevice(DRV_GYR_DEVTYPE_BMI088, SPI::CS{GPIO::PortC, GPIO::Pin1}, SPI::DRDY{GPIO::PortE, GPIO::Pin4}),
@@ -78,21 +81,27 @@ constexpr px4_spi_bus_t px4_spi_buses[SPI_BUS_MAX_BUS_ITEMS] = {
 	 *   PMW3901 是单从机，不需要硬件 NSS；PX4 的 SPI 驱动层用 CS{port,pin}
 	 *   直接操作 GPIO 拉片选，和 BMI088 的两条 CS 同一套机制。
 	 *
-	 * 【PE14 的复用】
-	 *   PE14 网络名 TIM1_CH4，但本板四路 DShot 是 PA8/PE11/PE13/PE14…
-	 *   ⚠ 注意网表里 TIM1_CH4 = PE14 同时是 ★ESC4 DShot 的地方，
-	 *     这里把 PE14 当纯 GPIO 片选用，不再复用为 TIM1 通道。
-	 *     DShot 的通道映射在 timer_config.cpp 里另有安排（见 DShot commit）。
+	 * 【CS = PD1（2026-11-28 新板，网络名 NCS）】
 	 *
-	 * 【没有 DRDY】
-	 *   PMW3901 的 MOTION 脚未接，驱动是 100 Hz 定时轮询（PMW3901_SAMPLE_INTERVAL），
-	 *   不依赖中断，故不声明 DRDY。
+	 *   ⚠ 这是相对上一版硬件的【破坏性变更】：
+	 *       旧板（2026-10-29 原理图）：CS = PE14
+	 *       新板（2026-11-28 原理图）：CS = PD1
+	 *     搞错的话光流完全读不到（probe 拿不到 0x49）。
+	 *
+	 *   ⚠ PE14 在新板上是 TIM1_CH4（ESC4 的备用通道），
+	 *     不再兼任光流片选，两个功能不再冲突。
+	 *
+	 * 【MOTION 直接引到了 PB4】
+	 *   新板把 PMW3901 的 MOTION 脚接到了 PB4（旧板未接）。
+	 *   但驱动当前仍是 100 Hz 定时轮询（PMW3901_SAMPLE_INTERVAL），
+	 *   不依赖中断，所以这里仍然不声明 DRDY。
+	 *   将来若要改成中断驱动，加上 SPI::DRDY{GPIO::PortB, GPIO::Pin4} 即可。
 	 *
 	 * probe 判据：读寄存器 0x00（Product_ID）应等于 0x49。
 	 *   读不到先怀疑 SPI 模式（驱动写死 Mode 0，2 MHz），不是焊接。
 	 */
 	initSPIBus(SPI::Bus::SPI3, {
-		initSPIDevice(DRV_FLOW_DEVTYPE_PMW3901, SPI::CS{GPIO::PortE, GPIO::Pin14}),
+		initSPIDevice(DRV_FLOW_DEVTYPE_PMW3901, SPI::CS{GPIO::PortD, GPIO::Pin1}),
 	}),
 };
 
