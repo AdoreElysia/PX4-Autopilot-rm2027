@@ -421,9 +421,14 @@
 
 #define ADJ_SLEW_RATE(p) (((p) & ~GPIO_SPEED_MASK) | (GPIO_SPEED_2MHz))
 
-#define GPIO_SPI1_MISO   GPIO_SPI1_MISO_1               /* PA6  ← 一致 */
-#define GPIO_SPI1_MOSI   GPIO_SPI1_MOSI_3               /* PD7  ← 一致 */
-#define GPIO_SPI1_SCK    ADJ_SLEW_RATE(GPIO_SPI1_SCK_1) /* PB3  ← 新原理图；GPIO_SPI1_SCK_1 即 PB3 */
+#define GPIO_SPI1_MISO   GPIO_SPI1_MISO_1               /* PA6  */
+#define GPIO_SPI1_MOSI   GPIO_SPI1_MOSI_3               /* PD7  */
+/* ⚠ 宏是 GPIO_SPI1_SCK_1 = **PA5**（不是 PB3）。
+ *   PB3 对应的是 GPIO_SPI1_SCK_2，见 stm32h7x3xx_pinmap.h:1111-1112。
+ *   本板 SPI1 当前没有挂任何器件（spi.cpp 只初始化了 SPI2/SPI3），
+ *   这个宏是否真的对，要等拿到原理图确认 SPI1 到底用哪个脚。
+ *   TODO: 若新板确实改用 PB3，这里必须同时改成 GPIO_SPI1_SCK_2。 */
+#define GPIO_SPI1_SCK    ADJ_SLEW_RATE(GPIO_SPI1_SCK_1) /* PA5 */
 
 /* ★ 本板 SPI2 = Bosch BMI088（主 IMU）
  *   模板 matek 用的是 PB13/PB14/PB15，本板是 PD3/PC2/PC3。
@@ -471,8 +476,19 @@
  *   ⚠ XSHUT 是另一个脚：PC13，见 board_config.h 的 GPIO_VL53_XSHUT。 */
 #define GPIO_VL_IRQ             /* PB5 */  (GPIO_INPUT|GPIO_PULLUP|GPIO_PORTB|GPIO_PIN5)
 
-/* TIM16_CH1：PB8
- * ⚠ 待确认用途（可能是蜂鸣器或 LED PWM）。 */
+/* PB8：TIM16_CH1 / 网络名 TIM16_CH1
+ *
+ * ★ 2026-12-04 按原理图核实：PB8 在网表里叫 TIM16_CH1。
+ *   本板没有蜂鸣器（蜂鸣器占位是 PA15 的 GPIO_TONE_ALARM，见 board_config.h），
+ *   也没有 LED PWM（led_pwm_timers 只象征性挂了 Timer16，无通道）。
+ *   ⇒ 用途仍未确定：可能是预留的 PWM 输出（如舵机/云台）。
+ *
+ * ⚠ 注意 PB8 在本文件 :382 还被定义为 GPIO_UART4_RX（UART4_RX_3），
+ *   而 defconfig 里 CONFIG_STM32H7_UART4=y 是开着的。
+ *   两者不能同时用：若要拿 PB8 做 TIM16 PWM，必须先关 UART4
+ *   或确认 UART4 用的是别的 RX 引脚。
+ *
+ *   ⚠ 在这条冲突解决前，不要定义任何 PB8 的 GPIO 宏。 */
 
 
 #define GPIO_SPI4_MISO   GPIO_SPI4_MISO_1               /* PE13 */

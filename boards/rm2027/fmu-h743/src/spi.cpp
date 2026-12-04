@@ -58,7 +58,7 @@
  *
  * 每个传感器在它自己的 commit 里加 initSPIDevice，例如：
  *   BMI088 → SPI2, CS=PC0/PC1, DRDY=PE3/PE4
- *   PMW3901 → SPI3, CS=PE14
+ *   PMW3901 → SPI3, CS=PD1
  */
 constexpr px4_spi_bus_t px4_spi_buses[SPI_BUS_MAX_BUS_ITEMS] = {
 	initSPIBus(SPI::Bus::SPI2, {
@@ -75,7 +75,7 @@ constexpr px4_spi_bus_t px4_spi_buses[SPI_BUS_MAX_BUS_ITEMS] = {
 	}),
 	/* SPI3 = 外挂光流 PMW3901MB
 	 *
-	 *   SCK=PC10  MISO=PC11  MOSI=PB2(AF7)   CS=PE14
+	 *   SCK=PC10  MISO=PC11  MOSI=PB2(AF7)   CS=PD1（2026-11-28 新板）
 	 *
 	 * 【为什么 CS 用普通 GPIO 而不是硬件 NSS】
 	 *   PMW3901 是单从机，不需要硬件 NSS；PX4 的 SPI 驱动层用 CS{port,pin}

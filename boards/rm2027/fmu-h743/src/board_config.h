@@ -101,7 +101,7 @@
 /* ★ 本板只有两路 ADC 引脚（模板 matek 有 6 路）
  *
  *   PC4 = ADC12_INP4   ← 电池电压（VIN 分压 47K/4.7K）
- *   PC1 = ADC123_INP11 ← 电流占位（无硬件，BAT1_A_PER_V=0 使其恒为 0）
+ *   PC5 = ADC12_INP8   ← 电流采样（2026-11-28 新板；旧板 PC1 无外接）
  *
  *   ⚠ 这里的顺序必须与下面 ADC_CHANNELS 的通道号逻辑一致：
  *     ADC_CHANNELS 是位掩码 (1<<CH)，而本数组是引脚列表。
@@ -113,15 +113,15 @@
 	/* PC4  */  GPIO_ADC12_INP4
 
 /* Define Channel numbers must match above GPIO pin IN(n)*/
-/* ★ 本板只有一路电池电压检测，无电流采样。
+/* ★ 本板两路 ADC：电池电压 + 电流采样。
  *
- *   硬件：VIN → R32 47K → PC4/ADC1_IN4 → R33 4.7K → GND
+ *   电压：VIN → R32 47K → PC4/ADC1_IN4 → R33 4.7K → GND
  *         分压比 = (47 + 4.7) / 4.7 = 11
- *   模板 matek 有 6 路 ADC（电池、电池2、空速、RSSI 等），本板一个都没有。
+ *   电流：PC5 = ADC2_IN8（2026-11-28 新板才接上；旧板 PC1 是占位）。
  *
- *   ⚠ CURRENT 通道用 CH(11) 占位（模板也是这么做的）：
- *     配 BAT1_A_PER_V=0 时电流恒为 0，不需要真实采样通道。
- *     ADC_CHANNELS 必须包含它，否则 PX4 的 ADC 驱动会因通道数不匹配报错。
+ *   ⚠ 旧版注释说「CURRENT 用 CH(11) 占位、无电流采样」已过时：
+ *     PC1/CH11 在新板上不再是电流通道，真正采样的是 PC5/CH8。
+ *   ⚠ 仍需配 BAT1_A_PER_V（或 0 表示不测电流），否则电流读数没有意义。
  */
 #define ADC_BATTERY_VOLTAGE_CHANNEL     ADC1_CH(4)    /* PC4，VIN 分压 47K/4.7K */
 #define ADC_BATTERY_CURRENT_CHANNEL     ADC1_CH(8)    /* PC5 = ADC2_IN8，2026-11-28 新板 */
