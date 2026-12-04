@@ -34,7 +34,10 @@ CONFIG_BOARD_SERIAL_TEL1="/dev/ttyS2"
 # ⚠ 缺这一行 rc_input 不会启动
 CONFIG_BOARD_SERIAL_RC="/dev/ttyS4"
 CONFIG_DRIVERS_ADC_BOARD_ADC=y
-CONFIG_COMMON_DISTANCE_SENSOR=y
+# ★ 不要开 CONFIG_COMMON_DISTANCE_SENSOR：它会 select 十几个测距驱动
+#   （L0X、TFMINI、TF02PRO、LL40LS、ULANDING、LightWare…），本板一个都不用。
+#   本板只有一颗板载 VL53L1X，下面单独开。
+# CONFIG_COMMON_DISTANCE_SENSOR=y
 # --- IMU-B（SPI2）：Bosch BMI088 -----------------------------------------------
 # 双 die 器件：加速度计 CS=PC0(CSB1)/DRDY=PE3(INT1)，
 #             陀螺仪   CS=PC1(CSB2)/DRDY=PE4(INT3)。
