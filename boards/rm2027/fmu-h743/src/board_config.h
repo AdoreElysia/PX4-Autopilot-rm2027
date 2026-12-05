@@ -100,8 +100,9 @@
 /* Define GPIO pins used as ADC N.B. Channel numbers must match below  */
 /* ★ 本板只有两路 ADC 引脚（模板 matek 有 6 路）
  *
- *   PC4 = ADC12_INP4   ← 电池电压（VIN 分压 47K/4.7K）
- *   PC5 = ADC12_INP8   ← 电流采样（2026-11-28 新板；旧板 PC1 无外接）
+ *   PC4 = ADC12_INP4   ← 电池电压（VIN 分压 R32=47K / R33=4.7K）
+ *   PC5 = ADC12_INP8   ← ⚠ 空通道：网表里只连到 MCU，没有采样电阻
+ *                         （占位用，见下方 CURRENT_CHANNEL 的说明）
  *
  *   ⚠ 这里的顺序必须与下面 ADC_CHANNELS 的通道号逻辑一致：
  *     ADC_CHANNELS 是位掩码 (1<<CH)，而本数组是引脚列表。
@@ -119,12 +120,21 @@
  *         分压比 = (47 + 4.7) / 4.7 = 11
  *   电流：PC5 = ADC2_IN8（2026-11-28 新板才接上；旧板 PC1 是占位）。
  *
- *   ⚠ 旧版注释说「CURRENT 用 CH(11) 占位、无电流采样」已过时：
- *     PC1/CH11 在新板上不再是电流通道，真正采样的是 PC5/CH8。
- *   ⚠ 仍需配 BAT1_A_PER_V（或 0 表示不测电流），否则电流读数没有意义。
+ *   ⚠ CURRENT 通道（PC5）在本板【没有采样硬件】：
+ *     ProDoc_FMU_2_2026-11-28 网表反查，ADC2_IN8(PC5) 只连到 U1.33（MCU 自己），
+ *     没有分流电阻、没有霍尔、没有任何电流检测电路。
+ *     这个通道采到的只是悬空引脚的随机噪声。
+ *
+ *   ⇒ rc.board_defaults 里设了 param set BAT1_A_PER_V 0，
+ *     噪声 × 0 = 0，电流恒为 0，不会给 EKF/commander 假数据。
+ *
+ *   ⚠ 通道【保留】而不删掉的理由：
+ *     将来若加电流采样硬件，只需改 BAT1_A_PER_V 和这里的引脚，
+ *     不必再动 ADC_CHANNELS 的位掩码 / PX4_ADC_GPIO 的数组长度（两者必须一致，
+ *     删一个就要同步改另一个，很容易漏）。
  */
 #define ADC_BATTERY_VOLTAGE_CHANNEL     ADC1_CH(4)    /* PC4，VIN 分压 47K/4.7K */
-#define ADC_BATTERY_CURRENT_CHANNEL     ADC1_CH(8)    /* PC5 = ADC2_IN8，2026-11-28 新板 */
+#define ADC_BATTERY_CURRENT_CHANNEL     ADC1_CH(8)    /* PC5，⚠ 无采样硬件，BAT1_A_PER_V=0 */
 
 /* VREF+ 没有外接 3.3V，只挂了 C31，设计意图是使用 STM32H7 内部 VREFBUF。
  * 在 board_app_initialize() 里使能 VREFBUF，输出 2.5V（VSCALE=000）。

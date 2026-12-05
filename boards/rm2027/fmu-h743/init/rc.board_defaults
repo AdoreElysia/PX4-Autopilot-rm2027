@@ -55,12 +55,26 @@ param set EKF2_OF0_CTRL 1
 # 这里不改，只做记录。
 # param set EKF2_OF0_QMIN 1
 
-# ── 未设置（留给后续 commit）────────────────────────────────────
+# ── 电池电压检测 ────────────────────────────────────────────────
+# 硬件（ProDoc_FMU_2_2026-11-28 的 COMPONENT.attrs 实读）：
+#     VIN --[R32 = 47K]-- PC4(ADC1_IN4) --[R33 = 4.7K]-- GND
+#                       └─ C6 滤波电容
+#   分压比 = (R32 + R33) / R33 = (47000 + 4700) / 4700 = 11.0
 #
-# 模板（matek/h743-slim）原来在这里设的电池参数已移除：
-#   param set-default BAT1_V_DIV   11     ← 与模板的硬件分压比绑死
-#   param set-default BAT1_A_PER_V 40
-#   param set-default BAT2_V_DIV   11
-#   param set-default BAT2_A_PER_V 40
-# 本板只有一路电池、无电流采样；分压比要按本板原理图确认后
-# 在「ADC 电池电压」commit 里设置，现在不写死。
+# ⚠ 用 param set 不用 set-default：参数区里可能已有模板的旧值
+#   （模板 matek 的 BAT1_V_DIV 也是 11，但 BAT1_A_PER_V 是 40）。
+param set BAT1_V_DIV 11
+
+# 本板【无电流采样】：
+#   网表里 ADC2_IN8(PC5) 只连到 MCU 自己，没有采样电阻/霍尔传感器。
+#   代码里 ADC_BATTERY_CURRENT_CHANNEL = ADC1_CH(8) 是个空通道，
+#   采样到的是悬空引脚的随机噪声。
+#   设 0 ⇒ 噪声 × 0 = 0，电流恒为 0，不会给 EKF/commander 假数据。
+#
+# ⚠ 将来若加电流采样硬件，改这里 + board_config.h 的通道定义即可。
+param set BAT1_A_PER_V 0
+
+# ── 未设置（按实际电池在 QGC 里配）────────────────────────────
+# BAT1_N_CELLS / BAT1_CAPACITY 由 QGC 按实际电池设置，这里不写死。
+#
+# 模板（matek/h743-slim）的 BAT2_* 参数已移除：本板只有一路电池。
